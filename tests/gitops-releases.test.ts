@@ -185,3 +185,72 @@ test("public infrastructure contains generic promotion tooling, not deployment a
   assert.equal(config.flakeInput, "dotdev")
   assert.equal(config.repository, "0xdsqr/dsqr-dotdev")
 })
+
+test("Tastings with Tay applications promote independently from one source repository", () => {
+  const twtLock = (web: string, admin: string) =>
+    `${JSON.stringify(
+      {
+        nodes: {
+          root: { inputs: { twtAdmin: "twtAdmin", twtWeb: "twtWeb" } },
+          ...Object.fromEntries(
+            [
+              ["twtWeb", web],
+              ["twtAdmin", admin],
+            ].map(([input, revision]) => [
+              input,
+              {
+                flake: false,
+                locked: {
+                  lastModified: 1,
+                  narHash: `sha256-${"A".repeat(43)}=`,
+                  owner: "0xdsqr",
+                  repo: "tastingswithtay",
+                  rev: revision,
+                  type: "github",
+                },
+                original: { owner: "0xdsqr", repo: "tastingswithtay", type: "github" },
+              },
+            ]),
+          ),
+        },
+        root: "root",
+        version: 7,
+      },
+      null,
+      2,
+    )}\n`
+
+  for (const name of ["twt-web", "twt-admin"] as const) {
+    const twt = releaseApps[releaseApp(name)]
+    const suffix = name.slice("twt-".length)
+    assert.equal(twt.repository, "0xdsqr/tastingswithtay")
+    assert.equal(twt.image, `ghcr.io/0xdsqr/tastingswithtay-${suffix}`)
+    assert.equal(twt.chart, "helm/twt-app")
+    assert.equal(twt.profile, `values-${suffix}.yaml`)
+    assert.equal(twt.namespace, "twt")
+    assert.equal(twt.release, `apps/${name}/environments/production/release.yaml`)
+    assert.equal(twt.values, `apps/${name}/environments/production/values.yaml`)
+
+    const twtRun = {
+      ...run,
+      repository: { full_name: twt.repository },
+      head_repository: { full_name: twt.repository },
+    }
+    assert.equal(validateRun(name, twtRun, sha), sha)
+    assert.throws(() => validateRun(name, run, sha), "a dsqr-dotdev build must not promote TWT")
+
+    const twtImage = { ...image, image: twt.image, ref: `${twt.image}@${digest}` }
+    assert.equal(validateImages(name, { [name]: twtImage }, sha), digest)
+    // The artifact is keyed by application: one app's record never satisfies the other.
+    const other = name === "twt-web" ? "twt-admin" : "twt-web"
+    assert.throws(() => validateImages(name, { [other]: twtImage }, sha))
+    assert.throws(() => validateImages(name, { [name]: image }, sha))
+  }
+
+  // Promoting one application moves only its own source input.
+  const before = twtLock(previousSha, previousSha)
+  validateLockUpdate(before, twtLock(sha, previousSha), "twt-web", sha)
+  validateLockUpdate(before, twtLock(previousSha, sha), "twt-admin", sha)
+  assert.throws(() => validateLockUpdate(before, twtLock(sha, sha), "twt-web", sha))
+  assert.equal(currentLockRevision(twtLock(sha, previousSha), "twt-admin"), previousSha)
+})
