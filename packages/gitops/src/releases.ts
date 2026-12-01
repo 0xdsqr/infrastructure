@@ -18,6 +18,38 @@ export const releaseApps = {
     flakeLock: "flake.lock",
     flakeInput: "dotdev",
   },
+  // Both applications ship from one repository and one CI run, but are pinned and
+  // promoted independently, so each has its own source input in the deployments lock.
+  "twt-web": {
+    repository: "0xdsqr/tastingswithtay",
+    branch: "master",
+    workflow: "ci.yml",
+    image: "ghcr.io/0xdsqr/tastingswithtay-web",
+    artifact: "image-digests",
+    chart: "helm/twt-app",
+    profile: "values-web.yaml",
+    namespace: "twt",
+    kubeVersion: "1.36.0",
+    release: "apps/twt-web/environments/production/release.yaml",
+    values: "apps/twt-web/environments/production/values.yaml",
+    flakeLock: "flake.lock",
+    flakeInput: "twtWeb",
+  },
+  "twt-admin": {
+    repository: "0xdsqr/tastingswithtay",
+    branch: "master",
+    workflow: "ci.yml",
+    image: "ghcr.io/0xdsqr/tastingswithtay-admin",
+    artifact: "image-digests",
+    chart: "helm/twt-app",
+    profile: "values-admin.yaml",
+    namespace: "twt",
+    kubeVersion: "1.36.0",
+    release: "apps/twt-admin/environments/production/release.yaml",
+    values: "apps/twt-admin/environments/production/values.yaml",
+    flakeLock: "flake.lock",
+    flakeInput: "twtAdmin",
+  },
 } as const
 
 export type ReleaseApp = keyof typeof releaseApps
