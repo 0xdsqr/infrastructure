@@ -17,6 +17,7 @@ import * as Output from "alchemy/Output"
 import { protect } from "alchemy/RemovalPolicy"
 import * as Effect from "effect/Effect"
 
+import { state } from "../state.ts"
 import {
   dnsRecords,
   mailHostname,
@@ -107,12 +108,7 @@ const program = Effect.gen(function* () {
 
 export default Alchemy.Stack(
   "cloudflare-edge",
-  {
-    providers: Cloudflare.providers(),
-    // Plans never write state. Move to a remote, encrypted store before the
-    // first deploy: tunnel tokens end up in state.
-    state: Alchemy.localState(),
-  },
+  { providers: Cloudflare.providers(), state },
   // Refuse any plan that would replace or delete a resource in this stack.
   program.pipe(protect()),
 )
