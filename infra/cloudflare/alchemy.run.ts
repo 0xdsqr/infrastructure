@@ -4,8 +4,9 @@
 // even without --adopt.
 //
 // For an adopted resource, `alchemy plan` compares this file with itself, not
-// with the live values. "update" means "found it, will take it over"; it does
-// not mean the live settings match. "create" or "replace" means stop.
+// with the live values. "adopted" means "found it, will take it over"; it does
+// not mean the live settings match: run `npm run compare:cloudflare` for that.
+// "create" or "replace" means stop.
 //
 // The R2 backup bucket is left out on purpose. Adopting it clears any CORS,
 // lifecycle or custom domain settings that are not declared, so its live
@@ -14,7 +15,6 @@ import * as Cloudflare from "@alchemy.run/cloudflare"
 import * as Alchemy from "alchemy"
 import * as Output from "alchemy/Output"
 import { protect } from "alchemy/RemovalPolicy"
-import * as Config from "effect/Config"
 import * as Effect from "effect/Effect"
 
 import {
@@ -26,16 +26,9 @@ import {
   type TunnelSpec,
   type Zone,
 } from "./config.ts"
+import { environment } from "./environment.ts"
 
 type ZoneIds = Readonly<Record<Zone, string>>
-
-const loadZoneIds = Effect.gen(function* () {
-  return {
-    dsqrDev: yield* Config.String("CLOUDFLARE_DSQR_DEV_ZONE_ID"),
-    fidaraIo: yield* Config.String("CLOUDFLARE_FIDARA_ZONE_ID"),
-    tastingswithtayCom: yield* Config.String("CLOUDFLARE_TWT_ZONE_ID"),
-  } satisfies ZoneIds
-})
 
 const tunnelEdge = Effect.fn("Cloudflare.tunnelEdge")(function* (
   id: string,
@@ -79,9 +72,7 @@ const tunnelEdge = Effect.fn("Cloudflare.tunnelEdge")(function* (
 })
 
 const program = Effect.gen(function* () {
-  const zoneIds = yield* loadZoneIds
-  // Read from the Hetzner stack once that has moved over.
-  const mailIpv4 = yield* Config.String("HETZNER_MAIL_IPV4")
+  const { mailIpv4, zoneIds } = yield* environment
 
   const gatewayTunnelId = yield* tunnelEdge("gateway", tunnels.gateway, zoneIds)
   const indigoTunnelId = yield* tunnelEdge("indigo", tunnels.indigo, zoneIds)

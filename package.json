@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "check": "npm run lint && npm run typecheck",
+    "compare:cloudflare": "node infra/cloudflare/compare.ts",
     "lint": "oxlint --deny-warnings .",
     "plan:cloudflare": "alchemy plan --config infra/cloudflare/alchemy.run.ts --stage prod --adopt --detailed",
     "typecheck": "tsc -p infra"
