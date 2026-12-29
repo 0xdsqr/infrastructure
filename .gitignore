@@ -6,6 +6,7 @@ result*
 
 # Local state and credentials
 .local-notes/
+.alchemy/
 .direnv
 .pulumi
 .env

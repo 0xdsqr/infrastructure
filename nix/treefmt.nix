@@ -18,6 +18,7 @@ in
 
   settings = {
     global.excludes = [
+      ".alchemy/**"
       ".direnv/**"
       ".git/**"
       ".local-notes/**"

@@ -3,7 +3,13 @@ import { test } from "node:test"
 
 import { Effect } from "effect"
 
-import { decodeVmDefaults, decodeVmInventory } from "@dsqr/model"
+import { proxmox } from "../infra/proxmox/config.ts"
+import { decodeVmDefaults, decodeVmInventory } from "../infra/proxmox/model.ts"
+
+test("the declared Proxmox inventory satisfies its schema", () => {
+  Effect.runSync(decodeVmDefaults(proxmox.defaults))
+  Effect.runSync(decodeVmInventory(proxmox.vms))
+})
 
 test("Proxmox inventory decoding is effectful and accepts valid resources", () => {
   const defaults = Effect.runSync(
@@ -37,7 +43,7 @@ test("Proxmox inventory rejects unsafe numeric values", () => {
     ),
   )
 
-  assert.match(invalidVlan.message, /4095/)
+  assert.match(invalidVlan.message, /vlanTag/)
 
   const invalidCapacity = Effect.runSync(
     Effect.flip(
@@ -50,5 +56,5 @@ test("Proxmox inventory rejects unsafe numeric values", () => {
     ),
   )
 
-  assert.match(invalidCapacity.message, /Expected a positive number/)
+  assert.match(invalidCapacity.message, /cpuCores/)
 })

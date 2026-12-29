@@ -257,7 +257,7 @@ test "$(sha256sum /etc/kubernetes/pki/ca.crt | cut -d ' ' -f 1)" = "${digest}"
         ),
       (token) =>
         ssh("10.10.80.100", controlGuard + `kubeadm token delete ${token.split(".")[0]}\n`).pipe(
-          Effect.catchAll(() =>
+          Effect.catch(() =>
             Console.error(
               "WARNING: token revocation failed; bootstrap token expires in 30 minutes. Check control-01 connectivity.",
             ),

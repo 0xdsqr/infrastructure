@@ -1,5 +1,5 @@
-import { Command, FileSystem, Path } from "@effect/platform"
-import { Effect, Stream } from "effect"
+import { Effect, FileSystem, Path, Stream } from "effect"
+import { ChildProcess } from "effect/process"
 import { parse, parseAllDocuments } from "yaml"
 
 import {
@@ -245,13 +245,14 @@ export type GitOpsCommand = {
 }
 
 export const runCommand = Effect.fn("GitOps.runCommand")(function* (options: GitOpsCommand) {
-  const baseCommand = Command.make(options.command, ...options.args)
-  const command =
-    options.cwd === undefined ? baseCommand : Command.workingDirectory(baseCommand, options.cwd)
+  const command = ChildProcess.make(options.command, options.args, {
+    stdin: "ignore",
+    ...(options.cwd === undefined ? {} : { cwd: options.cwd }),
+  })
 
   return yield* Effect.scoped(
     Effect.gen(function* () {
-      const process = yield* Command.start(command).pipe(
+      const process = yield* command.pipe(
         Effect.mapError(
           (cause) =>
             new GitOpsCommandError({
@@ -265,14 +266,8 @@ export const runCommand = Effect.fn("GitOps.runCommand")(function* (options: Git
       const result = yield* Effect.all(
         {
           exitCode: process.exitCode,
-          stderr: process.stderr.pipe(
-            Stream.decodeText(),
-            Stream.runFold("", (output, chunk) => output + chunk),
-          ),
-          stdout: process.stdout.pipe(
-            Stream.decodeText(),
-            Stream.runFold("", (output, chunk) => output + chunk),
-          ),
+          stderr: process.stderr.pipe(Stream.decodeText(), Stream.mkString),
+          stdout: process.stdout.pipe(Stream.decodeText(), Stream.mkString),
         },
         { concurrency: "unbounded" },
       ).pipe(

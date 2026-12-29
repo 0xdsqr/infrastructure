@@ -16,7 +16,7 @@ pkgs.stdenvNoCC.mkDerivation {
   inherit src;
 
   nativeBuildInputs = [
-    pkgs.nodejs_24
+    pkgs.nodejs_26
     pkgs.makeWrapper
   ];
 
@@ -28,15 +28,14 @@ pkgs.stdenvNoCC.mkDerivation {
     export HOME="$TMPDIR/home"
     mkdir -p "$HOME"
 
-    cp -R ${nodeModules}/. .
-    chmod -R u+w node_modules
+    ln -s ${nodeModules}/node_modules node_modules
 
     node_modules/.bin/esbuild \
       packages/cluster/src/bin.ts \
       --bundle \
       --format=esm \
       --platform=node \
-      --target=node24 \
+      --target=node26 \
       --banner:js='import { createRequire } from "node:module"; const require = createRequire(import.meta.url);' \
       --outfile=cluster.mjs
 
@@ -49,7 +48,7 @@ pkgs.stdenvNoCC.mkDerivation {
     mkdir -p "$out/bin" "$out/libexec" "$out/share/cluster"
     cp cluster.mjs "$out/libexec/cluster.mjs"
     cp -R gitops "$out/share/cluster/gitops"
-    makeWrapper ${pkgs.nodejs_24}/bin/node "$out/bin/cluster" \
+    makeWrapper ${pkgs.nodejs_26}/bin/node "$out/bin/cluster" \
       --add-flags "$out/libexec/cluster.mjs" \
       --prefix PATH : "${runtimePath}" \
       --set CLUSTER_REPO_ROOT "$out/share/cluster"

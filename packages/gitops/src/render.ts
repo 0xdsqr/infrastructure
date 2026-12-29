@@ -1,5 +1,4 @@
-import { Path } from "@effect/platform"
-import { Console, Effect } from "effect"
+import { Console, Effect, Path } from "effect"
 
 import { GitOpsUsageError } from "./errors.ts"
 import {

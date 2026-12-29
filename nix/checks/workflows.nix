@@ -9,7 +9,6 @@ let
     root = ../..;
     fileset = lib.fileset.unions [
       ../../.github
-      ../scripts/infra.sh
       ../scripts/proxmox/install-monitoring.sh
       ../scripts/proxmox/export-backup.sh
       ../scripts/proxmox/install.sh
@@ -34,7 +33,6 @@ stdenvNoCC.mkDerivation {
     runHook preInstall
 
     actionlint -no-color .github/workflows/*.yml
-    tail -n +2 nix/scripts/infra.sh | shellcheck --shell=sh -
     shellcheck \
       nix/scripts/proxmox/export-backup.sh \
       nix/scripts/proxmox/install-monitoring.sh \

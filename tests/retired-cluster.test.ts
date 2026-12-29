@@ -9,7 +9,7 @@ test("Retired cluster inventory cannot recreate old compute, manifests or authen
   assert.equal(existsSync("gitops/clusters/hub-a/applications/kustomization.yaml"), false)
   for (const retired of [
     "infra/kubernetes",
-    "packages/pulumi/kubernetes",
+    "packages/pulumi",
     "gitops/templates",
     "gitops/components/gitops-policy",
   ])

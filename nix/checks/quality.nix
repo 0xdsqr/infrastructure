@@ -17,6 +17,5 @@ import ../lib/workspace-command.nix {
     npm run lint
     npm run typecheck
     npm test
-    npm run infra -- validate
   '';
 }

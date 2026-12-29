@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 
-import { Command, Path } from "@effect/platform"
-import { NodeContext, NodeRuntime } from "@effect/platform-node"
-import { Config, Console, Data, Effect, Option, Stream } from "effect"
+import { NodeRuntime, NodeServices } from "@effect/platform-node"
+import { Config, Console, Data, Effect, Option, Path, Stream } from "effect"
+import { ChildProcess } from "effect/process"
 import {
   assertReservationSafe,
   dedicatedKey,
@@ -59,10 +59,12 @@ const run = Effect.fn("Cluster.run")(function* (
 ) {
   return yield* Effect.scoped(
     Effect.gen(function* () {
-      const spec = Command.make(command, ...args)
-      const process = yield* Command.start(
-        options.input === undefined ? spec : Command.feed(spec, options.input),
-      ).pipe(
+      const process = yield* ChildProcess.make(command, args, {
+        stdin:
+          options.input === undefined
+            ? "ignore"
+            : Stream.make(new TextEncoder().encode(options.input)),
+      }).pipe(
         Effect.mapError(
           (cause) =>
             new ClusterError({
@@ -75,14 +77,8 @@ const run = Effect.fn("Cluster.run")(function* (
       const result = yield* Effect.all(
         {
           exitCode: process.exitCode,
-          stderr: process.stderr.pipe(
-            Stream.decodeText(),
-            Stream.runFold("", (output, chunk) => output + chunk),
-          ),
-          stdout: process.stdout.pipe(
-            Stream.decodeText(),
-            Stream.runFold("", (output, chunk) => output + chunk),
-          ),
+          stderr: process.stderr.pipe(Stream.decodeText(), Stream.mkString),
+          stdout: process.stdout.pipe(Stream.decodeText(), Stream.mkString),
         },
         { concurrency: "unbounded" },
       ).pipe(
@@ -111,7 +107,7 @@ const run = Effect.fn("Cluster.run")(function* (
 })
 
 const kubeconfig = Effect.fn("Cluster.kubeconfig")(function* () {
-  const value = yield* Config.string("KUBECONFIG").pipe(
+  const value = yield* Config.String("KUBECONFIG").pipe(
     Effect.mapError(
       () =>
         new ClusterError({
@@ -150,7 +146,7 @@ const guardIndigo = Effect.fn("Cluster.guardIndigo")(function* () {
 const gitOpsPath = (...segments: readonly string[]) =>
   Effect.gen(function* () {
     const path = yield* Path.Path
-    const override = yield* Config.option(Config.string("CLUSTER_REPO_ROOT")).pipe(
+    const override = yield* Config.option(Config.String("CLUSTER_REPO_ROOT")).pipe(
       Effect.mapError(
         () =>
           new ClusterError({
@@ -471,9 +467,9 @@ const program = selected.pipe(
     }
   }),
   Effect.catchTag("ClusterError", ({ message }) =>
-    Console.error(message).pipe(Effect.zipRight(Effect.fail(new Error(message)))),
+    Console.error(message).pipe(Effect.andThen(Effect.fail(new Error(message)))),
   ),
-  Effect.provide(NodeContext.layer),
+  Effect.provide(NodeServices.layer),
 )
 
 NodeRuntime.runMain(program)

@@ -4,7 +4,9 @@ import { readFileSync } from "node:fs"
 import test from "node:test"
 import { parse, parseAllDocuments } from "yaml"
 import { vault } from "../infra/vault/config.ts"
-import { cloudflare, indigoIngressRules } from "../infra/cloudflare/config.ts"
+import { tunnels, type IngressRule } from "../infra/cloudflare/config.ts"
+
+const gatewayRules: ReadonlyArray<IngressRule> = tunnels.gateway.ingressRules
 
 const render = (component: string) =>
   parseAllDocuments(
@@ -89,7 +91,7 @@ test("Dotdev and TWT use the TLS-verified Indigo origin", () => {
   assert.equal(mount.readOnly, true)
   assert.equal(mount.mountPath, "/etc/cloudflared-ca")
   assert.deepEqual(
-    indigoIngressRules,
+    tunnels.indigo.ingressRules,
     ["tastingswithtay.com", "admin.tastingswithtay.com", "dsqr.dev"].map((hostname) => ({
       hostname,
       zone: hostname === "dsqr.dev" ? "dsqrDev" : "tastingswithtayCom",
@@ -103,12 +105,12 @@ test("Dotdev and TWT use the TLS-verified Indigo origin", () => {
     })),
   )
   assert.equal(
-    cloudflare.ingressRules.some((rule) => rule.hostname === "dsqr.dev"),
+    gatewayRules.some((rule) => rule.hostname === "dsqr.dev"),
     false,
   )
   for (const hostname of ["tastingswithtay.com", "admin.tastingswithtay.com"]) {
     assert.equal(
-      cloudflare.ingressRules.some((rule) => rule.hostname === hostname),
+      gatewayRules.some((rule) => rule.hostname === hostname),
       false,
     )
   }
@@ -120,12 +122,12 @@ test("Dotdev and TWT use the TLS-verified Indigo origin", () => {
     "argocd-hooks-hub-a.dsqr.dev",
   ]) {
     assert.equal(
-      cloudflare.ingressRules.some((rule) => rule.hostname === hostname),
+      gatewayRules.some((rule) => rule.hostname === hostname),
       false,
     )
   }
   assert.equal(
-    cloudflare.ingressRules.some((rule) => rule.hostname === "dotdev-preview.dsqr.dev"),
+    gatewayRules.some((rule) => rule.hostname === "dotdev-preview.dsqr.dev"),
     false,
   )
   assert.equal(

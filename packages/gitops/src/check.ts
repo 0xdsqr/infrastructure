@@ -1,5 +1,4 @@
-import { Path } from "@effect/platform"
-import { Console, Effect } from "effect"
+import { Console, Effect, Path } from "effect"
 import { stringify } from "yaml"
 
 import { validateGitOpsClusters } from "./clusters.ts"

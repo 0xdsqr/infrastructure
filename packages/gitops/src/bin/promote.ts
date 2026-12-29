@@ -3,8 +3,8 @@
 import assert from "node:assert/strict"
 import { dirname, join } from "node:path"
 import { parse, parseAllDocuments } from "yaml"
-import { Cause, Config, Console, Effect } from "effect"
-import { NodeContext, NodeRuntime } from "@effect/platform-node"
+import { Cause, Config, Console, Effect, FileSystem } from "effect"
+import { NodeRuntime, NodeServices } from "@effect/platform-node"
 import {
   currentLockRevision,
   currentRevision,
@@ -16,13 +16,11 @@ import {
   validateImages,
   validateRun,
 } from "../releases.ts"
-
-import { FileSystem } from "@effect/platform"
 import { api, command, commandBytes } from "../release-runtime.ts"
 
 const promote = Effect.fn("GitOps.promote")(function* () {
   const fileSystem = yield* FileSystem.FileSystem
-  const outputPath = yield* Config.string("GITHUB_OUTPUT").pipe(Config.withDefault(""))
+  const outputPath = yield* Config.String("GITHUB_OUTPUT").pipe(Config.withDefault(""))
   const args = process.argv.slice(2)
   if (args.includes("--help")) {
     yield* Console.log(
@@ -268,8 +266,8 @@ const promote = Effect.fn("GitOps.promote")(function* () {
 
 promote().pipe(
   Effect.scoped,
-  Effect.provide(NodeContext.layer),
-  Effect.catchAllCause((cause) =>
+  Effect.provide(NodeServices.layer),
+  Effect.catchCause((cause) =>
     Console.error(Cause.pretty(cause)).pipe(
       Effect.tap(() =>
         Effect.sync(() => {

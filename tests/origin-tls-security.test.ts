@@ -2,13 +2,13 @@ import { strict as assert } from "node:assert"
 import { readFileSync } from "node:fs"
 import { test } from "node:test"
 
-import { cloudflare } from "../infra/cloudflare/config.ts"
+import { tunnels, type IngressRule } from "../infra/cloudflare/config.ts"
 import { vault } from "../infra/vault/config.ts"
 
+const gatewayRules: ReadonlyArray<IngressRule> = tunnels.gateway.ingressRules
+
 test("Cloudflare RustFS origins verify the dedicated Vault listener identity", () => {
-  const rustfsRules = cloudflare.ingressRules.filter(
-    (rule) => rule.service === "https://10.10.30.107:9000",
-  )
+  const rustfsRules = gatewayRules.filter((rule) => rule.service === "https://10.10.30.107:9000")
 
   assert.deepEqual(rustfsRules.map((rule) => rule.hostname).sort(), ["cdn.dsqr.dev", "s3.dsqr.dev"])
 
@@ -48,7 +48,7 @@ test("app-of-apps health waits for child sync before advancing waves", () => {
 })
 
 test("Indigo Argo webhook uses the private Gateway identity and an exact public route", () => {
-  const cloudflareRule = cloudflare.ingressRules.find(
+  const cloudflareRule = gatewayRules.find(
     (rule) => rule.hostname === "argocd-hooks-indigo.dsqr.dev",
   )
   const route = readFileSync(

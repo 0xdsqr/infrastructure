@@ -3,7 +3,7 @@ import { existsSync } from "node:fs"
 import test from "node:test"
 import { parse } from "yaml"
 import { Effect } from "effect"
-import { NodeContext } from "@effect/platform-node"
+import { NodeServices } from "@effect/platform-node"
 import { command, commandBytes } from "../packages/gitops/src/release-runtime.ts"
 import {
   currentLockRevision,
@@ -69,14 +69,14 @@ const lock = (revision: string) =>
 test("release process boundary preserves binary output and sends stdin without a shell", async () => {
   const bytes = await Effect.runPromise(
     commandBytes(process.execPath, ["-e", "process.stdout.write(Buffer.from([0, 255, 128]))"]).pipe(
-      Effect.provide(NodeContext.layer),
+      Effect.provide(NodeServices.layer),
     ),
   )
   assert.deepEqual([...bytes], [0, 255, 128])
   const input = "$(do-not-execute); 'release'\n"
   const output = await Effect.runPromise(
     command(process.execPath, ["-e", "process.stdin.pipe(process.stdout)"], input).pipe(
-      Effect.provide(NodeContext.layer),
+      Effect.provide(NodeServices.layer),
     ),
   )
   assert.equal(output, input)
@@ -86,7 +86,7 @@ test("release process boundary rejects failed commands", async () => {
   await assert.rejects(
     Effect.runPromise(
       command(process.execPath, ["-e", "process.stderr.write('denied'); process.exit(7)"]).pipe(
-        Effect.provide(NodeContext.layer),
+        Effect.provide(NodeServices.layer),
       ),
     ),
     /failed \(7\): denied/,
@@ -99,7 +99,7 @@ test("release process boundary bounds downloaded data", async () => {
       commandBytes(process.execPath, [
         "-e",
         "process.stdout.write(Buffer.alloc(5 * 1024 * 1024))",
-      ]).pipe(Effect.provide(NodeContext.layer)),
+      ]).pipe(Effect.provide(NodeServices.layer)),
     ),
     /output exceeded safety limit/,
   )

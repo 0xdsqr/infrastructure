@@ -1,5 +1,4 @@
-import { Path } from "@effect/platform"
-import { Effect } from "effect"
+import { Effect, Path } from "effect"
 
 import {
   asString,

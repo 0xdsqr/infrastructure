@@ -4,7 +4,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import test from "node:test"
 
-import { NodeContext } from "@effect/platform-node"
+import { NodeServices } from "@effect/platform-node"
 import { Effect } from "effect"
 
 import {
@@ -70,7 +70,7 @@ test("external tool failures remain typed and retain stderr", async () => {
     runCommand({
       command: process.execPath,
       args: ["-e", "process.stderr.write('expected failure'); process.exit(7)"],
-    }).pipe(Effect.provide(NodeContext.layer), Effect.flip),
+    }).pipe(Effect.provide(NodeServices.layer), Effect.flip),
   )
 
   assert.equal(error._tag, "GitOpsCommandError")
@@ -83,7 +83,7 @@ test("local GitOps sources are strings contained by the GitOps tree", async () =
   assert.equal(
     await Effect.runPromise(
       resolveLocalGitOpsSourcePath("/repo", "gitops/components/demo", "demo").pipe(
-        Effect.provide(NodeContext.layer),
+        Effect.provide(NodeServices.layer),
       ),
     ),
     "/repo/gitops/components/demo",
@@ -92,7 +92,7 @@ test("local GitOps sources are strings contained by the GitOps tree", async () =
   for (const sourcePath of [42, "gitops/../../outside"]) {
     const error = await Effect.runPromise(
       resolveLocalGitOpsSourcePath("/repo", sourcePath, "demo").pipe(
-        Effect.provide(NodeContext.layer),
+        Effect.provide(NodeServices.layer),
         Effect.flip,
       ),
     )
@@ -110,7 +110,7 @@ test("recursive GitOps traversal does not follow symbolic links", async () => {
   await symlink(outside, join(tree, "linked"))
 
   assert.deepEqual(
-    await Effect.runPromise(listFilesRecursive(tree).pipe(Effect.provide(NodeContext.layer))),
+    await Effect.runPromise(listFilesRecursive(tree).pipe(Effect.provide(NodeServices.layer))),
     [join(tree, "inside.yaml")],
   )
 })
@@ -124,7 +124,7 @@ test("local GitOps sources cannot escape through symbolic links", async () => {
 
   const error = await Effect.runPromise(
     requireLocalGitOpsSourceDirectory(root, "gitops/linked", "demo").pipe(
-      Effect.provide(NodeContext.layer),
+      Effect.provide(NodeServices.layer),
       Effect.flip,
     ),
   )

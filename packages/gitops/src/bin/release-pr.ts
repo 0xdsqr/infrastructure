@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 
 import assert from "node:assert/strict"
-import { Cause, Config, Console, Effect } from "effect"
-import { NodeContext, NodeRuntime } from "@effect/platform-node"
+import { Cause, Config, Console, Effect, FileSystem } from "effect"
+import { NodeRuntime, NodeServices } from "@effect/platform-node"
 import {
   currentLockRevision,
   currentRevision,
@@ -13,26 +13,25 @@ import {
   updateRelease,
   validateLockUpdate,
 } from "../releases.ts"
+import { api, command } from "../release-runtime.ts"
 import { parse } from "yaml"
 
 const repository = "dsqr-labs/deployments"
-import { FileSystem } from "@effect/platform"
-import { api, command } from "../release-runtime.ts"
 
 const publish = Effect.fn("GitOps.releasePr")(function* () {
   const fileSystem = yield* FileSystem.FileSystem
-  const app = releaseApp(yield* Config.string("RELEASE_APP"))
-  const commit = yield* Config.string("RELEASE_COMMIT")
-  const run = yield* Config.string("RELEASE_RUN")
+  const app = releaseApp(yield* Config.String("RELEASE_APP"))
+  const commit = yield* Config.String("RELEASE_COMMIT")
+  const run = yield* Config.String("RELEASE_RUN")
   assert.match(commit, shaPattern)
   assert.match(run, /^[1-9][0-9]*$/)
   assert.equal(
-    yield* Config.string("GITHUB_REPOSITORY"),
+    yield* Config.String("GITHUB_REPOSITORY"),
     repository,
     "Run only in the deployments workflow",
   )
   assert.equal(
-    yield* Config.string("GITHUB_REF"),
+    yield* Config.String("GITHUB_REF"),
     "refs/heads/master",
     "Run only from deployments master",
   )
@@ -154,8 +153,8 @@ const publish = Effect.fn("GitOps.releasePr")(function* () {
 })
 
 publish().pipe(
-  Effect.provide(NodeContext.layer),
-  Effect.catchAllCause((cause) =>
+  Effect.provide(NodeServices.layer),
+  Effect.catchCause((cause) =>
     Console.error(Cause.pretty(cause)).pipe(
       Effect.tap(() =>
         Effect.sync(() => {

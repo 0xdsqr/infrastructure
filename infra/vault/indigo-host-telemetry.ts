@@ -1,4 +1,4 @@
-import type { VaultPkiIssuerConfig, VaultPkiIssuerInventory } from "@dsqr/pulumi-vault"
+import type { VaultPkiIssuerConfig, VaultPkiIssuerInventory } from "./types.ts"
 
 // Explicit host identities: no shared cluster credential and no subnet-wide
 // AppRole login. Keep this inventory aligned with Indigo's NixOS node addresses.

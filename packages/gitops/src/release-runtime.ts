@@ -1,5 +1,5 @@
-import { Command } from "@effect/platform"
 import { Effect, Stream } from "effect"
+import { ChildProcess } from "effect/process"
 
 // No shell expansion; bound process time and both output streams, including ZIP data.
 export const commandBytes = Effect.fn("GitOps.releaseCommand")(function* (
@@ -9,19 +9,17 @@ export const commandBytes = Effect.fn("GitOps.releaseCommand")(function* (
 ) {
   return yield* Effect.scoped(
     Effect.gen(function* () {
-      const child = yield* Command.start(
-        Command.make(name, ...args).pipe(
-          Command.stdin(
-            input === undefined ? Stream.empty : Stream.make(new TextEncoder().encode(input)),
-          ),
-        ),
-      )
+      const child = yield* ChildProcess.make(name, args, {
+        stdin: input === undefined ? "ignore" : Stream.make(new TextEncoder().encode(input)),
+      })
       const collect = (stream: typeof child.stdout) =>
         stream.pipe(
-          Stream.runFoldEffect(Buffer.alloc(0), (bytes, chunk) =>
-            bytes.length + chunk.length <= 4 * 1024 * 1024
-              ? Effect.succeed(Buffer.concat([bytes, chunk]))
-              : Effect.fail(new Error(`${name} output exceeded safety limit`)),
+          Stream.runFoldEffect(
+            () => Buffer.alloc(0),
+            (bytes, chunk) =>
+              bytes.length + chunk.length <= 4 * 1024 * 1024
+                ? Effect.succeed(Buffer.concat([bytes, chunk]))
+                : Effect.fail(new Error(`${name} output exceeded safety limit`)),
           ),
         )
       const result = yield* Effect.all(

@@ -8,7 +8,7 @@ import type {
   VaultRaftSnapshotAppRoleConfig,
   VaultFoundationResourceNames,
   VaultSecretPathInventory,
-} from "@dsqr/pulumi-vault"
+} from "./types.ts"
 import { indigoKubernetesCaCert } from "./certificates.ts"
 import { indigoHostTelemetryIssuers } from "./indigo-host-telemetry.ts"
 

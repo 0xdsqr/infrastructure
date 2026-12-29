@@ -4,7 +4,7 @@ import { join, relative } from "node:path"
 import { test } from "node:test"
 
 const root = new URL("../", import.meta.url)
-const productionRoots = ["infra", "packages", "tools"] as const
+const productionRoots = ["infra", "packages"] as const
 
 const typescriptFiles = (directory: string): string[] =>
   readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -64,9 +64,6 @@ test("Effect runtime execution is restricted to documented application boundarie
     "packages/gitops/src/bin/promote.ts",
     "packages/gitops/src/bin/release-pr.ts",
     "packages/cluster/src/bin.ts",
-    "packages/cli/src/bin.ts",
-    "packages/pulumi/shared/src/index.ts",
-    "tools/migrations/proxmox-v7-to-v8-state.ts",
   ])
   const violations = productionFiles
     .filter((file) =>
@@ -92,7 +89,6 @@ test("production shell remains limited to documented process-boundary adapters",
     })
 
   assert.deepEqual(shellFiles(root.pathname).sort(), [
-    "nix/scripts/infra.sh",
     "nix/scripts/proxmox/export-backup.sh",
     "nix/scripts/proxmox/install-monitoring.sh",
     "nix/scripts/proxmox/install-vault-certificate.sh",
@@ -101,16 +97,14 @@ test("production shell remains limited to documented process-boundary adapters",
   ])
 })
 
-test("reusable Pulumi packages pin their Effect runtime", () => {
-  const packageRoot = new URL("../packages/pulumi/", import.meta.url).pathname
-  const manifests = readdirSync(packageRoot, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => join(packageRoot, entry.name, "package.json"))
-
-  for (const manifest of manifests) {
-    const packageJson = JSON.parse(readFileSync(manifest, "utf8")) as {
-      readonly dependencies?: Readonly<Record<string, string>>
-    }
-    assert.equal(packageJson.dependencies?.effect, "3.22.4", relative(root.pathname, manifest))
+test("Effect and Alchemy are pinned to exact, matching versions", () => {
+  const { dependencies } = JSON.parse(readFileSync(new URL("package.json", root), "utf8")) as {
+    readonly dependencies: Readonly<Record<string, string>>
   }
+
+  for (const [name, version] of Object.entries(dependencies)) {
+    assert.match(version, /^\d+\.\d+\.\d+(?:-[\w.]+)?$/, `${name} must use an exact version`)
+  }
+  assert.equal(dependencies["@effect/platform-node"], dependencies.effect)
+  assert.equal(dependencies["@alchemy.run/cloudflare"], dependencies.alchemy)
 })

@@ -194,8 +194,10 @@ test("interruption during join still runs token revocation", async () => {
   const f = fixture({ hangJoin: true })
   await Effect.runPromise(
     Effect.gen(function* () {
-      const fiber = yield* Effect.fork(joinWorker(f.io, options, "/explicit/kubeconfig"))
-      yield* Effect.yieldNow()
+      const fiber = yield* Effect.forkChild(joinWorker(f.io, options, "/explicit/kubeconfig"), {
+        startImmediately: true,
+      })
+      yield* Effect.yieldNow
       yield* Fiber.interrupt(fiber)
     }),
   )

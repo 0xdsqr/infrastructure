@@ -1,4 +1,4 @@
-import { tags, type VmDefaults, type VmInventory } from "@dsqr/model"
+import { tags, type VmDefaults, type VmInventory } from "./model.ts"
 
 const defaults = {
   cpuCores: 2,

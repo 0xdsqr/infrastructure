@@ -1,6 +1,7 @@
 { lib }:
 let
   excludedDirectories = [
+    ".alchemy"
     ".direnv"
     ".git"
     ".local-notes"

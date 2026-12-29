@@ -21,7 +21,7 @@ pkgs.stdenvNoCC.mkDerivation {
 
   nativeBuildInputs = [
     pkgs.go
-    pkgs.nodejs_24
+    pkgs.nodejs_26
     pkgs.makeWrapper
   ];
 
@@ -33,8 +33,7 @@ pkgs.stdenvNoCC.mkDerivation {
     export HOME="$TMPDIR/home"
     mkdir -p "$HOME"
 
-    cp -R ${nodeModules}/. .
-    chmod -R u+w node_modules
+    ln -s ${nodeModules}/node_modules node_modules
 
     export GOCACHE="$TMPDIR/go-cache"
     CGO_ENABLED=0 GO111MODULE=off go build -o gitops-template-render packages/gitops/tools/render-template.go
@@ -45,7 +44,7 @@ pkgs.stdenvNoCC.mkDerivation {
       --splitting \
       --format=esm \
       --platform=node \
-      --target=node24 \
+      --target=node26 \
       --banner:js='import { createRequire } from "node:module"; const require = createRequire(import.meta.url);' \
       --entry-names='gitops-[name]' \
       --chunk-names='chunks/[name]-[hash]' \
@@ -62,7 +61,7 @@ pkgs.stdenvNoCC.mkDerivation {
     cp -R dist/. "$out/libexec/"
     cp gitops-template-render "$out/libexec/"
     for command in check render promote release-pr; do
-      makeWrapper ${pkgs.nodejs_24}/bin/node "$out/bin/gitops-$command" \
+      makeWrapper ${pkgs.nodejs_26}/bin/node "$out/bin/gitops-$command" \
         --set GITOPS_TEMPLATE_RENDERER "$out/libexec/gitops-template-render" \
         --add-flags "$out/libexec/gitops-$command.mjs" \
         --prefix PATH : "${runtimePath}"

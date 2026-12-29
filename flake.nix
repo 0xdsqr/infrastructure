@@ -1,5 +1,5 @@
 {
-  description = "Core homelab infrastructure managed with Pulumi and GitOps";
+  description = "Core homelab infrastructure managed with Alchemy and GitOps";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
@@ -34,25 +34,10 @@
           packages = packagesFor system;
         in
         {
-          default = {
-            type = "app";
-            program = "${packages.infra}/bin/infra";
-            meta.description = "Run infrastructure stack commands";
-          };
-          infra = {
-            type = "app";
-            program = "${packages.infra}/bin/infra";
-            meta.description = "Run infrastructure stack commands";
-          };
           cluster = {
             type = "app";
             program = "${packages.cluster}/bin/cluster";
             meta.description = "Bootstrap and validate Kubernetes clusters";
-          };
-          proxmox-state-migrate = {
-            type = "app";
-            program = "${packages.proxmoxStateMigrate}/bin/proxmox-state-migrate";
-            meta.description = "Convert an exported Proxmox provider v7 state file to v8";
           };
           gitops-check = {
             type = "app";
@@ -94,7 +79,7 @@
       devShells = forAllSystems (system: {
         default = import ./nix/devshell.nix {
           pkgs = pkgsFor system;
-          pulumi = (packagesFor system).pulumi;
+          inherit (packagesFor system) nodeModules;
           treefmtWrapper = (treefmtFor system).config.build.wrapper;
         };
       });

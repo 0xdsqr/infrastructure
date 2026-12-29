@@ -11,9 +11,9 @@ export const runGitOpsMain = (
   program: Effect.Effect<void, GitOpsError, never>,
 ): Effect.Effect<void> =>
   program.pipe(
-    Effect.catchAll((error) =>
+    Effect.catch((error) =>
       Console.error(formatGitOpsError(error)).pipe(
-        Effect.zipRight(
+        Effect.andThen(
           Effect.sync(() => {
             process.exitCode = error._tag === "GitOpsUsageError" ? 2 : 1
           }),
