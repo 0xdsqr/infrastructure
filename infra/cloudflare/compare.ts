@@ -120,7 +120,7 @@ const compareTunnel = Effect.fn("Cloudflare.compareTunnel")(function* (
     LiveTunnelConfiguration,
   )
   // A deploy overwrites this whole object, so undeclared keys count as differences.
-  const { ingress, ...undeclared } = config ?? {}
+  const { ingress, "warp-routing": warpRouting, ...undeclared } = config ?? {}
   const declaredIngress = [
     ...spec.ingressRules.map(({ hostname, originRequest, service }) => ({
       hostname,
@@ -146,6 +146,10 @@ const compareTunnel = Effect.fn("Cloudflare.compareTunnel")(function* (
       resource: `tunnel ${spec.name}`,
       differences: [
         ...difference("ingress", declaredIngress, ingress),
+        // Private network routing is off unless enabled, so "off" equals not declared.
+        ...(isDeepStrictEqual(warpRouting, { enabled: false })
+          ? []
+          : difference("warp-routing", undefined, warpRouting)),
         ...difference("undeclared settings", {}, undeclared),
       ],
     },
