@@ -8,11 +8,8 @@ pkgs.mkShell {
     git
     importNpmLock.hooks.linkNodeModulesHook
     jq
-    kubectl
-    kubernetes-helm
     nodejs_26
     treefmtWrapper
-    yq-go
   ];
 
   # linkNodeModulesHook links ./node_modules to this store path, so nobody runs

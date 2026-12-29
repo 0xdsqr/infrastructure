@@ -4,7 +4,6 @@ let
     builtins.toJSON {
       semi = false;
       tabWidth = 2;
-      ignorePatterns = [ "gitops/**" ];
     }
   );
 in

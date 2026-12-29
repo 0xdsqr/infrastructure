@@ -1,6 +1,5 @@
 {
   command,
-  extraNativeBuildInputs ? [ ],
   lib,
   name,
   nodeModules,
@@ -12,7 +11,7 @@ in
 pkgs.stdenvNoCC.mkDerivation {
   inherit name src;
 
-  nativeBuildInputs = [ pkgs.nodejs_26 ] ++ extraNativeBuildInputs;
+  nativeBuildInputs = [ pkgs.nodejs_26 ];
 
   dontConfigure = true;
 

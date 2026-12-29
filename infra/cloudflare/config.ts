@@ -1,4 +1,4 @@
-// Plain data only. The GitOps tests check it against the cluster manifests.
+// Plain data only. alchemy.run.ts turns it into resources.
 
 export const zones = {
   dsqrDev: "dsqr.dev",
