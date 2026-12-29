@@ -212,7 +212,7 @@ test("discovery grants are pod list/watch only, owned by existing manually synce
 })
 
 test(
-  "pinned ESO render adds only two discovery resources, leaving workloads and hub-a unchanged",
+  "pinned ESO render adds only two discovery resources, leaving workloads unchanged",
   { skip: !process.env.EXTERNAL_SECRETS_TEST_CHART },
   () => {
     const dir = mkdtempSync(join(tmpdir(), "eso-metrics-test-"))

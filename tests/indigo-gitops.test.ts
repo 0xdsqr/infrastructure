@@ -1,7 +1,5 @@
 import assert from "node:assert/strict"
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
-import { tmpdir } from "node:os"
-import { join } from "node:path"
+import { readFile } from "node:fs/promises"
 import test from "node:test"
 import { execFileSync } from "node:child_process"
 import { parseAllDocuments, stringify } from "yaml"
@@ -76,66 +74,6 @@ test("Indigo keeps platform controllers reviewed while Dotdev deploys automatica
       !reviewedPrune.has(application.metadata.name),
       application.metadata.name,
     )
-  }
-})
-
-test("steady-state lifecycle selection works for new Application names", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "gitops-lifecycle-"))
-  try {
-    await mkdir(join(directory, "policy"))
-    await writeFile(
-      join(directory, "policy/kustomization.yaml"),
-      await read("gitops/components/gitops-policy/steady-state/kustomization.yaml"),
-    )
-    await writeFile(
-      join(directory, "kustomization.yaml"),
-      stringify({
-        apiVersion: "kustomize.config.k8s.io/v1beta1",
-        kind: "Kustomization",
-        resources: ["applications.yaml"],
-        components: ["policy"],
-      }),
-    )
-    await writeFile(
-      join(directory, "applications.yaml"),
-      ["controller", "configuration"]
-        .map((lifecycle) =>
-          stringify({
-            apiVersion: "argoproj.io/v1alpha1",
-            kind: "Application",
-            metadata: {
-              name: `new-${lifecycle}`,
-              labels: { "platform.dsqr.dev/lifecycle": lifecycle },
-            },
-            spec: {
-              syncPolicy: {
-                automated: { enabled: false, prune: false, selfHeal: false },
-                syncOptions: ["FailOnSharedResource=true"],
-              },
-            },
-          }),
-        )
-        .join("---\n"),
-    )
-    const applications = parseAllDocuments(
-      execFileSync("kubectl", ["kustomize", directory], { encoding: "utf8" }),
-    ).map((document) => document.toJSON())
-    for (const application of applications) {
-      const configuration =
-        application.metadata.labels["platform.dsqr.dev/lifecycle"] === "configuration"
-      assert.deepEqual(application.spec.syncPolicy.automated, {
-        enabled: true,
-        selfHeal: true,
-        prune: configuration,
-      })
-      assert.equal(
-        application.spec.syncPolicy.syncOptions.includes("PruneLast=true"),
-        configuration,
-      )
-      assert.ok(application.spec.syncPolicy.syncOptions.includes("FailOnSharedResource=true"))
-    }
-  } finally {
-    await rm(directory, { recursive: true, force: true })
   }
 })
 

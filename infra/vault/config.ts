@@ -78,65 +78,6 @@ const secretPaths = {
       "FIDARA_INTERNAL_API_KEY",
     ],
   },
-  tastingsWithTayShared: {
-    path: "homelab/apps/tastingswithtay/shared",
-    description: "Shared runtime secrets for Tastings with Tay workloads.",
-    fields: [
-      "AUTH_SECRET",
-      "DATABASE_URL",
-      "DISCORD_CLIENT_SECRET",
-      "S3_ACCESS_KEY",
-      "S3_SECRET_KEY",
-    ],
-  },
-  tastingsWithTayWeb: {
-    path: "homelab/apps/tastingswithtay/web",
-    description: "Runtime secrets for the Tastings with Tay public web app.",
-    fields: [
-      "AUTH_SECRET",
-      "DATABASE_URL",
-      "DISCORD_CLIENT_SECRET",
-      "S3_ACCESS_KEY",
-      "S3_SECRET_KEY",
-    ],
-  },
-  tastingsWithTayAdmin: {
-    path: "homelab/apps/tastingswithtay/admin",
-    description: "Runtime secrets for the Tastings with Tay admin app.",
-    fields: [
-      "AUTH_SECRET",
-      "DATABASE_URL",
-      "DISCORD_CLIENT_SECRET",
-      "S3_ACCESS_KEY",
-      "S3_SECRET_KEY",
-    ],
-  },
-  argocdFidaraRepo: {
-    path: "homelab/platform/argocd/repos/fidara",
-    description: "Argo CD private repository credentials for Fidara.",
-    fields: ["type", "url", "username", "password"],
-  },
-  argocdGithubWebhook: {
-    path: "homelab/platform/argocd/webhooks/github",
-    description: "Shared HMAC secret for authenticated GitHub webhook deliveries to Argo CD.",
-    fields: ["secret"],
-  },
-  githubHomelabToken: {
-    path: "homelab/platform/github/homelab-token",
-    description: "Temporary shared GitHub token while narrower tokens are split out.",
-    fields: ["token"],
-  },
-  githubGhcrPull: {
-    path: "homelab/platform/github/ghcr-pull",
-    description:
-      "Canonical GHCR pull credentials rendered into namespace dockerconfigjson secrets.",
-    fields: ["server", "username", "password", "email"],
-  },
-  githubArgoRepoRead: {
-    path: "homelab/platform/github/argocd-repo-read",
-    description: "Canonical GitHub repository read token for Argo CD.",
-    fields: ["username", "password"],
-  },
   cloudflare: {
     path: "homelab/infra/cloudflare",
     description: "Cloudflare account, zone, tunnel, and API token inputs.",

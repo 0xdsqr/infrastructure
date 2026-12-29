@@ -2,8 +2,6 @@
 # Keep values here when every cluster should use the same Argo CD defaults.
 # Put cluster-specific changes in gitops/components/argocd/overlays/<cluster>/values-overrides.yaml.
 dsqr:
-  # Legacy ingress is opt-in; new clusters declare their own Gateway routes.
-  legacyTraefikIngress: false
   # Indigo opts into namespace-local discovery and
   # points the existing metrics policies at its standalone Alloy collectors.
   indigoMetrics: false
@@ -223,10 +221,6 @@ server:
     create: false
   ingress:
     enabled: false
-    ingressClassName: traefik
-    path: /
-    pathType: Prefix
-    tls: false
 
 applicationSet:
   # Cluster overlays opt in when Applications are managed by ApplicationSets.
@@ -416,19 +410,6 @@ extraObjects:
       policyTypes:
         - Ingress
       ingress:
-        {{- if .Values.dsqr.legacyTraefikIngress }}
-        - from:
-            - namespaceSelector:
-                matchLabels:
-                  kubernetes.io/metadata.name: traefik
-              podSelector:
-                matchLabels:
-                  app.kubernetes.io/instance: traefik-traefik
-                  app.kubernetes.io/name: traefik
-          ports:
-            - port: 8080
-              protocol: TCP
-        {{- end }}
         - from:
             - namespaceSelector:
                 matchLabels:

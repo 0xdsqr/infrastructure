@@ -8,7 +8,7 @@ const render = (path: string) =>
     (document) => document.toJSON(),
   )
 
-test("Indigo stages ESO allowances before namespace isolation; hub-a is unchanged", () => {
+test("Indigo stages ESO allowances before namespace isolation", () => {
   const resources = render("gitops/components/external-secrets-config/overlays/indigo")
   const policies = resources.filter((resource) =>
     ["NetworkPolicy", "CiliumNetworkPolicy"].includes(resource.kind),

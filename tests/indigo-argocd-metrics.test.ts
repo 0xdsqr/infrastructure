@@ -106,7 +106,7 @@ test("collector egress permits only intended argocd metrics ports, not UI, RPC o
 })
 
 test(
-  "pinned Argo chart scopes discovery and ingress and preserves hub-a and all running workload specs",
+  "pinned Argo chart scopes discovery and ingress and preserves all running workload specs",
   { skip: !chart },
   () => {
     const dir = mkdtempSync(join(tmpdir(), "indigo-argocd-metrics-"))

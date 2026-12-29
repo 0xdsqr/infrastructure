@@ -11,7 +11,6 @@ let
   providerVersions = {
     cloudflare = "6.18.0";
     hcloud = "1.40.0";
-    kubernetes = "4.33.0";
     proxmoxve = "8.3.0";
     tailscale = "0.29.0";
     vault = "7.11.0";
@@ -30,10 +29,6 @@ let
       {
         url = "https://api.pulumi.com/releases/plugins/pulumi-resource-hcloud-v${providerVersions.hcloud}-darwin-arm64.tar.gz";
         hash = "sha256-4STR6SUzu89IJtrbC2Nltlzsr5wjhHy3gL0YESW377E=";
-      }
-      {
-        url = "https://api.pulumi.com/releases/plugins/pulumi-resource-kubernetes-v${providerVersions.kubernetes}-darwin-arm64.tar.gz";
-        hash = "sha256-KZx3tmt8ScU3hJl9IF0uUSV8B8bLcsR2GHeYsJMIlLA=";
       }
       {
         url = "https://github.com/muhlba91/pulumi-proxmoxve/releases/download/v${providerVersions.proxmoxve}/pulumi-resource-proxmoxve-v${providerVersions.proxmoxve}-darwin-arm64.tar.gz";
@@ -61,10 +56,6 @@ let
       {
         url = "https://api.pulumi.com/releases/plugins/pulumi-resource-hcloud-v${providerVersions.hcloud}-linux-amd64.tar.gz";
         hash = "sha256-gujc/VNKgIazDdtpCCnlGU3bTa8a1UgkRvjH7+Uy5zg=";
-      }
-      {
-        url = "https://api.pulumi.com/releases/plugins/pulumi-resource-kubernetes-v${providerVersions.kubernetes}-linux-amd64.tar.gz";
-        hash = "sha256-5QoAp57W3lRb1bQObkdYDZU+vRZ6Mezxn8HqOpsTRiY=";
       }
       {
         url = "https://github.com/muhlba91/pulumi-proxmoxve/releases/download/v${providerVersions.proxmoxve}/pulumi-resource-proxmoxve-v${providerVersions.proxmoxve}-linux-amd64.tar.gz";

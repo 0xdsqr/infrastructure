@@ -7,14 +7,7 @@ export {
   GitOpsYamlError,
   type GitOpsError,
 } from "./errors.ts"
-export {
-  generateGitOps,
-  gitOpsGenerateUsage,
-  parseGitOpsGenerateArguments,
-  renderGitOpsApplicationTemplate,
-  runGitOpsGenerateCli,
-  type GitOpsGenerateOptions,
-} from "./generate.ts"
+export { validateGitOpsClusters } from "./clusters.ts"
 export { formatGitOpsError, runGitOpsMain } from "./main.ts"
 export {
   gitOpsRenderUsage,

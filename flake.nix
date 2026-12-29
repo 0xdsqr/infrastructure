@@ -54,15 +54,10 @@
             program = "${packages.proxmoxStateMigrate}/bin/proxmox-state-migrate";
             meta.description = "Convert an exported Proxmox provider v7 state file to v8";
           };
-          gitops-generate = {
-            type = "app";
-            program = "${packages.gitopsGenerate}/bin/gitops-generate";
-            meta.description = "Generate Argo CD Applications";
-          };
           gitops-check = {
             type = "app";
             program = "${packages.gitopsCheck}/bin/gitops-check";
-            meta.description = "Validate GitOps generation, rendering, and policy";
+            meta.description = "Validate GitOps clusters, rendering, and policy";
           };
           gitops-render = {
             type = "app";

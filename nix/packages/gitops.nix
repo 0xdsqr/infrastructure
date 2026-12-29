@@ -40,7 +40,7 @@ pkgs.stdenvNoCC.mkDerivation {
     CGO_ENABLED=0 GO111MODULE=off go build -o gitops-template-render packages/gitops/tools/render-template.go
 
     node_modules/.bin/esbuild \
-      packages/gitops/src/bin/{check,generate,render,promote,release-pr}.ts \
+      packages/gitops/src/bin/{check,render,promote,release-pr}.ts \
       --bundle \
       --splitting \
       --format=esm \
@@ -61,7 +61,7 @@ pkgs.stdenvNoCC.mkDerivation {
     mkdir -p "$out/bin" "$out/libexec"
     cp -R dist/. "$out/libexec/"
     cp gitops-template-render "$out/libexec/"
-    for command in check generate render promote release-pr; do
+    for command in check render promote release-pr; do
       makeWrapper ${pkgs.nodejs_24}/bin/node "$out/bin/gitops-$command" \
         --set GITOPS_TEMPLATE_RENDERER "$out/libexec/gitops-template-render" \
         --add-flags "$out/libexec/gitops-$command.mjs" \
@@ -72,7 +72,7 @@ pkgs.stdenvNoCC.mkDerivation {
   '';
 
   meta = {
-    description = "Effect-based GitOps generation, rendering, and policy tools";
+    description = "Effect-based GitOps rendering, promotion, and policy tools";
     license = lib.licenses.mit;
     mainProgram = "gitops-check";
     platforms = [

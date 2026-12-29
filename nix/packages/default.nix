@@ -19,7 +19,6 @@ in
     securityAudit
     ;
   gitopsCheck = gitops;
-  gitopsGenerate = gitops;
   gitopsRender = gitops;
   default = infra;
 }

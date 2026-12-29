@@ -2,7 +2,6 @@ import { defineStacks } from "@dsqr/core"
 
 import { cloudflare } from "./infra/cloudflare/config.ts"
 import { hetznerMail } from "./infra/hetzner/config.ts"
-import { kubernetes } from "./infra/kubernetes/config.ts"
 import { proxmox } from "./infra/proxmox/config.ts"
 import { tailscale } from "./infra/tailscale/config.ts"
 import { vault } from "./infra/vault/config.ts"
@@ -14,7 +13,6 @@ export const infrastructure = {
   hetzner: {
     mail: hetznerMail,
   },
-  kubernetes,
   proxmox,
   tailscale,
   vault,
@@ -28,9 +26,6 @@ export const infrastructure = {
       hetzner: {
         projectName: "hetzner-mail",
         description: "Hetzner Cloud mail server bootstrap stack",
-      },
-      kubernetes: {
-        description: "Homelab Kubernetes platform stack",
       },
       proxmox: {
         projectName: "pulumi",
@@ -47,9 +42,8 @@ export const infrastructure = {
     },
     groups: {
       default: ["proxmox", "tailscale", "hetzner", "cloudflare"],
-      k8s: ["kubernetes"],
       security: ["vault"],
-      all: ["proxmox", "tailscale", "hetzner", "cloudflare", "kubernetes", "vault"],
+      all: ["proxmox", "tailscale", "hetzner", "cloudflare", "vault"],
     },
   }),
 } as const

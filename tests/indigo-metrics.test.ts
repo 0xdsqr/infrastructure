@@ -27,7 +27,7 @@ const applications = render("gitops/clusters/indigo/applications").flatMap((r) =
   r.kind === "ApplicationSet" ? previewApplicationSet(r) : [r],
 )
 
-test("Indigo collectors are pinned manual-sync applications without changing hub-a", () => {
+test("Indigo collectors are pinned manual-sync applications", () => {
   for (const [name, project, chart, version] of [
     ["indigo-metrics", "platform-telemetry-metrics", "alloy", "1.13.0"],
     ["kube-state-metrics", "platform-kube-state-metrics", "kube-state-metrics", "8.6.0"],

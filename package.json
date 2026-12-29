@@ -12,7 +12,6 @@
     "infra": "node packages/cli/src/bin.ts",
     "infra:preview": "npm run infra -- preview default",
     "infra:preview:all": "npm run infra -- preview all",
-    "infra:preview:k8s": "npm run infra -- preview kubernetes",
     "infra:preview:vault": "npm run infra -- preview vault",
     "lint": "oxlint --deny-warnings .",
     "test": "node --test tests/*.test.ts",
@@ -23,7 +22,6 @@
     "@dsqr/model": "0.0.0",
     "@dsqr/pulumi-cloudflare": "0.0.0",
     "@dsqr/pulumi-hetzner": "0.0.0",
-    "@dsqr/pulumi-kubernetes": "0.0.0",
     "@dsqr/pulumi-proxmox": "0.0.0",
     "@dsqr/pulumi-shared": "0.0.0",
     "@dsqr/pulumi-tailscale": "0.0.0",
@@ -56,7 +54,6 @@
   "packageManager": "npm@11.16.0",
   "allowScripts": {
     "@parcel/watcher": false,
-    "@pulumi/kubernetes@4.34.3": true,
     "esbuild@0.28.1": true,
     "msgpackr-extract": false,
     "protobufjs@7.6.5": true

@@ -39,12 +39,6 @@ test("infrastructure production code keeps side effects behind Effect boundaries
     const source = readFileSync(file, "utf8")
     const relativePath = relative(root.pathname, file)
     for (const [label, pattern] of forbidden) {
-      // Pulumi imports must finish synchronously. This one adapter wraps
-      // statSync in Effect.try so asset failures remain typed while the stack
-      // stays compatible with runPulumiProgram.
-      if (label === "raw Node filesystem" && relativePath === "infra/kubernetes/preflight.ts") {
-        continue
-      }
       // ApplicationSet preview is intentionally synchronous so validation can
       // render the strict Go-template profile before any generated output is
       // accepted. The packaged wrapper pins the renderer to its Nix-store path.
@@ -66,7 +60,6 @@ test("infrastructure production code keeps side effects behind Effect boundaries
 test("Effect runtime execution is restricted to documented application boundaries", () => {
   const allowed = new Set([
     "packages/gitops/src/bin/check.ts",
-    "packages/gitops/src/bin/generate.ts",
     "packages/gitops/src/bin/render.ts",
     "packages/gitops/src/bin/promote.ts",
     "packages/gitops/src/bin/release-pr.ts",

@@ -7,6 +7,13 @@ import { proxmox } from "../infra/proxmox/config.ts"
 test("Retired cluster inventory cannot recreate old compute, manifests or authentication", () => {
   assert.equal(existsSync("gitops/clusters/hub-a/bootstrap/kustomization.yaml"), false)
   assert.equal(existsSync("gitops/clusters/hub-a/applications/kustomization.yaml"), false)
+  for (const retired of [
+    "infra/kubernetes",
+    "packages/pulumi/kubernetes",
+    "gitops/templates",
+    "gitops/components/gitops-policy",
+  ])
+    assert.equal(existsSync(retired), false, retired)
   assert.deepEqual(vault.policies.externalSecrets, {})
   assert.equal("externalSecretsKubernetesRole" in vault, false)
   assert.equal("hubATraefikOrigin" in vault.pkiIssuers, false)

@@ -13,7 +13,6 @@ import {
   requireLocalGitOpsSourceDirectory,
   resolveLocalGitOpsSourcePath,
 } from "../packages/gitops/src/check.ts"
-import { parseGitOpsGenerateArguments } from "../packages/gitops/src/generate.ts"
 import { formatGitOpsError } from "../packages/gitops/src/main.ts"
 import { parseGitOpsRenderArguments } from "../packages/gitops/src/render.ts"
 import { listFilesRecursive, runCommand } from "../packages/gitops/src/runtime.ts"
@@ -50,12 +49,6 @@ test("GitOps CLIs preserve their repository-root contracts", async () => {
     await Effect.runPromise(parseGitOpsRenderArguments(["--repo-root", "/repo"], "/work")),
     { repoRoot: "/repo" },
   )
-  assert.deepEqual(
-    await Effect.runPromise(
-      parseGitOpsGenerateArguments(["--check", "--repo-root", "/repo"], "/work"),
-    ),
-    { check: true, repoRoot: "/repo" },
-  )
   assert.equal(await Effect.runPromise(parseGitOpsRenderArguments(["--help"], "/work")), "help")
 })
 
@@ -70,12 +63,6 @@ test("GitOps CLIs return typed usage failures", async () => {
   )
   assert.equal(renderError._tag, "GitOpsUsageError")
   assert.equal(renderError.message, "--repo-root requires a path")
-
-  const generateError = await Effect.runPromise(
-    parseGitOpsGenerateArguments(["--unknown"], "/work").pipe(Effect.flip),
-  )
-  assert.equal(generateError._tag, "GitOpsUsageError")
-  assert.match(generateError.message, /Unknown argument: --unknown/)
 })
 
 test("external tool failures remain typed and retain stderr", async () => {

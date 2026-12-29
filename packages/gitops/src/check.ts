@@ -1,8 +1,8 @@
-import { FileSystem, Path } from "@effect/platform"
-import { Console, Effect, Either } from "effect"
+import { Path } from "@effect/platform"
+import { Console, Effect } from "effect"
 import { stringify } from "yaml"
 
-import { generateGitOps } from "./generate.ts"
+import { validateGitOpsClusters } from "./clusters.ts"
 import { GitOpsUsageError, GitOpsValidationError } from "./errors.ts"
 import { previewApplicationSet } from "./applicationset.ts"
 import { renderGitOps } from "./render.ts"
@@ -14,7 +14,6 @@ import {
   isRecord,
   listDirectories,
   listFilesRecursive,
-  mapFileSystemError,
   nestedRecord,
   nestedValue,
   parseYamlDocuments,
@@ -24,9 +23,7 @@ import {
   renderKustomization,
   requirePathType,
   resolveDirectory,
-  snapshotDirectory,
   validate,
-  writeText,
   type YamlRecord,
 } from "./runtime.ts"
 
@@ -410,58 +407,6 @@ const validateApplication = Effect.fn("GitOps.validateApplication")(function* (o
   return namespaceCount
 })
 
-const testGeneratorAtomicity = Effect.fn("GitOps.testGeneratorAtomicity")(function* (
-  repoRoot: string,
-) {
-  const fileSystem = yield* FileSystem.FileSystem
-  const path = yield* Path.Path
-
-  yield* Effect.scoped(
-    Effect.gen(function* () {
-      const temporary = yield* fileSystem
-        .makeTempDirectoryScoped({ prefix: "gitops-atomic-" })
-        .pipe(
-          Effect.mapError(
-            mapFileSystemError(repoRoot, "Unable to create the atomic generator test directory."),
-          ),
-        )
-      const temporaryRepo = path.join(temporary, "repo")
-      const temporaryGitOps = path.join(temporaryRepo, "gitops")
-      yield* fileSystem
-        .makeDirectory(temporaryRepo)
-        .pipe(
-          Effect.mapError(
-            mapFileSystemError(temporaryRepo, "Unable to create the atomic generator repository."),
-          ),
-        )
-      yield* fileSystem
-        .copy(path.join(repoRoot, "gitops"), temporaryGitOps)
-        .pipe(
-          Effect.mapError(
-            mapFileSystemError(temporaryGitOps, "Unable to stage the atomic generator test."),
-          ),
-        )
-
-      const clusters = yield* listDirectories(path.join(temporaryGitOps, "clusters"))
-      yield* validate(clusters.length > 0, "atomic generator test found no cluster")
-      const applicationsDirectory = path.join(clusters[0]!, "applications")
-      const kustomizationPath = path.join(applicationsDirectory, "kustomization.yaml")
-      const kustomization = yield* readYamlRecord(kustomizationPath)
-      const resources = [...arrayAt(kustomization, "resources"), "missing-template.yaml"]
-      yield* writeText(kustomizationPath, stringify({ ...kustomization, resources }))
-
-      const before = yield* snapshotDirectory(applicationsDirectory)
-      const result = yield* Effect.either(generateGitOps({ repoRoot: temporaryRepo, check: false }))
-      yield* validate(Either.isLeft(result), "generator accepted a missing template")
-      const after = yield* snapshotDirectory(applicationsDirectory)
-      yield* validate(
-        JSON.stringify(before) === JSON.stringify(after),
-        "failed generation partially changed committed output",
-      )
-    }),
-  )
-})
-
 export type GitOpsCheckOptions = {
   readonly repoRoot: string
 }
@@ -471,7 +416,7 @@ export const checkGitOps = Effect.fn("GitOps.check")(function* (options: GitOpsC
   const repoRoot = yield* resolveDirectory(options.repoRoot)
   const gitOpsRoot = path.join(repoRoot, "gitops")
 
-  yield* generateGitOps({ repoRoot, check: true })
+  yield* validateGitOpsClusters(repoRoot)
   yield* renderGitOps({ repoRoot })
 
   const allGitOpsFiles = yield* listFilesRecursive(gitOpsRoot)
@@ -598,8 +543,7 @@ export const checkGitOps = Effect.fn("GitOps.check")(function* (options: GitOpsC
     `obsolete GitOps paths or configuration remain${obsoleteFile ? ` in ${obsoleteFile}` : ""}`,
   )
 
-  yield* testGeneratorAtomicity(repoRoot)
-  yield* Console.log("GitOps generation, rendering, ownership, and policy checks passed.")
+  yield* Console.log("GitOps cluster, rendering, ownership, and policy checks passed.")
 })
 
 export const parseGitOpsCheckArguments = (

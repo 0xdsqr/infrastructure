@@ -4,7 +4,6 @@
   "private": true,
   "bin": {
     "gitops-check": "src/bin/check.ts",
-    "gitops-generate": "src/bin/generate.ts",
     "gitops-render": "src/bin/render.ts"
   },
   "type": "module",

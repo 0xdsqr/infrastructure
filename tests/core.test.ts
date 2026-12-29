@@ -7,7 +7,6 @@ test("tracks every Pulumi project from the root configuration", () => {
   assert.deepEqual(Object.keys(infrastructure.stacks), [
     "cloudflare",
     "hetzner",
-    "kubernetes",
     "proxmox",
     "tailscale",
     "vault",
@@ -26,7 +25,6 @@ test("preserves live Pulumi project identities", () => {
     {
       cloudflare: "cloudflare-edge",
       hetzner: "hetzner-mail",
-      kubernetes: "kubernetes",
       proxmox: "pulumi",
       tailscale: "tailscale-control",
       vault: "vault-homelab",
