@@ -16,6 +16,7 @@
     "compare:vault": "NODE_USE_SYSTEM_CA=1 node infra/vault/compare.ts",
     "deploy:backups": "alchemy deploy --config infra/cloudflare/backups.run.ts --stage prod",
     "deploy:cloudflare": "alchemy deploy --config infra/cloudflare/alchemy.run.ts --stage prod",
+    "deploy:gitops": ": \"${KUBECONFIG:?must name the Indigo kubeconfig}\" && kubectl apply --server https://10.10.80.10:6443 --server-side --field-manager cluster-bootstrap --kustomize gitops/clusters/indigo/bootstrap",
     "deploy:hetzner": "alchemy deploy --config infra/hetzner/alchemy.run.ts --stage prod",
     "deploy:proxmox": "NODE_USE_SYSTEM_CA=1 alchemy deploy --config infra/proxmox/alchemy.run.ts --stage prod",
     "deploy:tailscale": "alchemy deploy --config infra/tailscale/alchemy.run.ts --stage prod",
@@ -24,12 +25,13 @@
     "plan": "failed=''; for stack in cloudflare hetzner tailscale proxmox vault backups; do echo \"== $stack\"; npm run --silent plan:$stack || failed=\"$failed $stack\"; done; [ -z \"$failed\" ] || { echo \"Failed:$failed\"; exit 1; }",
     "plan:backups": "alchemy plan --config infra/cloudflare/backups.run.ts --stage prod --detailed",
     "plan:cloudflare": "alchemy plan --config infra/cloudflare/alchemy.run.ts --stage prod --detailed",
+    "plan:gitops": ": \"${KUBECONFIG:?must name the Indigo kubeconfig}\" && kubectl diff --server https://10.10.80.10:6443 --server-side --field-manager cluster-bootstrap --kustomize gitops/clusters/indigo/bootstrap || [ $? -eq 1 ]",
     "plan:hetzner": "alchemy plan --config infra/hetzner/alchemy.run.ts --stage prod --detailed",
     "plan:proxmox": "NODE_USE_SYSTEM_CA=1 alchemy plan --config infra/proxmox/alchemy.run.ts --stage prod --detailed",
     "plan:tailscale": "alchemy plan --config infra/tailscale/alchemy.run.ts --stage prod --detailed",
     "plan:vault": "NODE_USE_SYSTEM_CA=1 alchemy plan --config infra/vault/alchemy.run.ts --stage prod --detailed",
     "state:bootstrap": "alchemy state bootstrap --config infra/cloudflare/alchemy.run.ts",
-    "typecheck": "for project in infra packages/*; do tsc -p $project || exit 1; done"
+    "typecheck": "for project in infra gitops/release packages/*; do tsc -p $project || exit 1; done"
   },
   "dependencies": {
     "@alchemy.run/cloudflare": "2.0.0-beta.88",
@@ -37,7 +39,8 @@
     "@distilled.cloud/hetzner": "1.0.0-rc.23",
     "@effect/platform-node": "4.2.2",
     "alchemy": "2.0.0-beta.88",
-    "effect": "4.2.2"
+    "effect": "4.2.2",
+    "yaml": "2.9.1"
   },
   "devDependencies": {
     "@types/node": "26.6.12",

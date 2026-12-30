@@ -1,5 +1,5 @@
 {
-  description = "Core homelab infrastructure managed with Alchemy";
+  description = "Core homelab infrastructure managed with Alchemy and Argo CD";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
@@ -31,14 +31,16 @@
       apps = forAllSystems (
         system:
         let
-          packages = packagesFor system;
-        in
-        {
-          security-audit = {
+          app = name: description: {
             type = "app";
-            program = "${packages.securityAudit}/bin/security-audit";
-            meta.description = "Audit JavaScript dependencies";
+            program = nixpkgs.lib.getExe (packagesFor system).${name};
+            meta = { inherit description; };
           };
+        in
+        nixpkgs.lib.mapAttrs app {
+          gitops-promote = "Verify a source build and select it for production";
+          gitops-release-pr = "Open a pull request for the selected release";
+          security-audit = "Audit JavaScript dependencies";
         }
       );
 

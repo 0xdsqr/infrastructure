@@ -8,6 +8,7 @@ pkgs.mkShell {
     git
     importNpmLock.hooks.linkNodeModulesHook
     jq
+    kubectl
     nodejs_26
     treefmtWrapper
   ];
