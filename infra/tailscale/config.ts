@@ -150,6 +150,14 @@ function createPolicy(args: PolicyArgs) {
   } as const
 }
 
+// Every key enrolls servers: reusable, no approval needed, valid for 90 days.
+export const authKeyDefaults = {
+  reusable: true,
+  ephemeral: false,
+  preauthorized: true,
+  expirySeconds: 90 * 24 * 60 * 60,
+} as const
+
 export const tailscale = {
   tags,
   hosts,
@@ -208,25 +216,21 @@ export const tailscale = {
       resourceName: "dsqr-indigo-node-key",
       description: "DSQR Indigo node bootstrap",
       tags: [tags.cluster.indigoNode],
-      lifecycle: "server-bootstrap",
     },
     homelabServer: {
       resourceName: "homelab-server-key",
       description: "Reusable bootstrap enrollment for homelab servers",
       tags: [tags.location.homelab, tags.role.server],
-      lifecycle: "server-bootstrap",
     },
     homelabBackup: {
       resourceName: "homelab-backup-key",
       description: "Homelab backup server bootstrap",
       tags: [tags.location.homelab, tags.role.backup],
-      lifecycle: "server-bootstrap",
     },
     mailServer: {
       resourceName: "cloud-mail-key",
       description: "Cloud mail server bootstrap",
       tags: [tags.location.cloud, tags.location.hetzner, tags.role.mail],
-      lifecycle: "server-bootstrap",
     },
   },
   createPolicy,
