@@ -2,11 +2,14 @@
 // `alchemy plan` does not do. It only sends GET requests. Exits 1 if anything differs.
 import { isDeepStrictEqual } from "node:util"
 
+import { CredentialsFromEnv } from "@alchemy.run/hetzner"
+import { listServers } from "@distilled.cloud/hetzner/servers"
 import { NodeRuntime } from "@effect/platform-node"
-import { Config, Effect, Schema } from "effect"
+import { Config, Effect, Layer, Schema } from "effect"
 import { FetchHttpClient, HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http"
 
 import { ComparisonFailed, difference, report } from "../compare.ts"
+import { mailServer } from "../hetzner/config.ts"
 import {
   backupBucket,
   dnsRecords,
@@ -204,7 +207,11 @@ const compareBucket = Effect.fn("Cloudflare.compareBucket")(function* (
 })
 
 const program = Effect.gen(function* () {
-  const { mailIpv4 } = yield* environment
+  const { servers } = yield* listServers({ name: mailServer.name })
+  const mailIpv4 = servers[0]?.public_net.ipv4?.ip
+  if (mailIpv4 === undefined) {
+    return yield* new ComparisonFailed({ message: `No live IPv4 for ${mailServer.name}.` })
+  }
   const tunnelFindings = yield* Effect.forEach(Object.values(tunnels), compareTunnel)
   const recordFindings = yield* Effect.forEach(
     [{ zone: "dsqrDev", name: mailHostname, type: "A", content: mailIpv4 } as const, ...dnsRecords],
@@ -227,4 +234,7 @@ const program = Effect.gen(function* () {
   ])
 })
 
-program.pipe(Effect.provide(FetchHttpClient.layer), NodeRuntime.runMain)
+program.pipe(
+  Effect.provide(Layer.merge(CredentialsFromEnv, FetchHttpClient.layer)),
+  NodeRuntime.runMain,
+)

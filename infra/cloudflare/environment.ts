@@ -6,6 +6,4 @@ export const environment = Config.all({
     fidaraIo: Config.String("CLOUDFLARE_FIDARA_ZONE_ID"),
     tastingswithtayCom: Config.String("CLOUDFLARE_TWT_ZONE_ID"),
   }),
-  // Read from the Hetzner stack once that has moved over.
-  mailIpv4: Config.String("HETZNER_MAIL_IPV4"),
 })

@@ -4,7 +4,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "adopt:hetzner": "alchemy deploy --config infra/hetzner/alchemy.run.ts --stage prod --adopt --include mail-vps && alchemy deploy --config infra/hetzner/alchemy.run.ts --stage prod --adopt",
     "check": "npm run lint && npm run typecheck",
     "compare:cloudflare": "node infra/cloudflare/compare.ts",
     "compare:hetzner": "node infra/hetzner/compare.ts",

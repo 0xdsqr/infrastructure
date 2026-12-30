@@ -8,6 +8,7 @@
 //
 // The R2 backup bucket has its own stack and token: see backups.run.ts.
 import * as Cloudflare from "@alchemy.run/cloudflare"
+import { Server } from "@alchemy.run/hetzner"
 import * as Alchemy from "alchemy"
 import * as Output from "alchemy/Output"
 import { protect } from "alchemy/RemovalPolicy"
@@ -64,7 +65,9 @@ const tunnelEdge = Effect.fn("Cloudflare.tunnelEdge")(function* (
 })
 
 const program = Effect.gen(function* () {
-  const { mailIpv4, zoneIds } = yield* environment
+  const { zoneIds } = yield* environment
+  // Read from the state of the Hetzner stack, which has to be deployed first.
+  const mailServer = yield* Server.ref("mail-vps", { stack: "hetzner-mail" })
 
   const gatewayTunnelId = yield* tunnelEdge("gateway", tunnels.gateway, zoneIds)
   const indigoTunnelId = yield* tunnelEdge("indigo", tunnels.indigo, zoneIds)
@@ -73,7 +76,7 @@ const program = Effect.gen(function* () {
     zoneId: zoneIds.dsqrDev,
     name: mailHostname,
     type: "A",
-    content: mailIpv4,
+    content: Output.interpolate`${mailServer.ipv4}`,
     proxied: false,
   })
 
