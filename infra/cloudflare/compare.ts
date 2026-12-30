@@ -3,9 +3,10 @@
 import { isDeepStrictEqual } from "node:util"
 
 import { NodeRuntime } from "@effect/platform-node"
-import { Config, Console, Data, Effect, Schema } from "effect"
+import { Config, Effect, Schema } from "effect"
 import { FetchHttpClient, HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http"
 
+import { ComparisonFailed, difference, report } from "../compare.ts"
 import {
   backupBucket,
   dnsRecords,
@@ -16,12 +17,6 @@ import {
   type Zone,
 } from "./config.ts"
 import { environment } from "./environment.ts"
-
-class ComparisonFailed extends Data.TaggedError("ComparisonFailed")<{
-  readonly message: string
-}> {}
-
-type Finding = { readonly resource: string; readonly differences: ReadonlyArray<string> }
 
 const Envelope = Schema.Struct({ result: Schema.Unknown })
 const LiveTunnel = Schema.Struct({ id: Schema.String, name: Schema.String })
@@ -61,24 +56,6 @@ const get = Effect.fn("Cloudflare.get")(function* <S extends Schema.Constraint>(
   const body = yield* HttpClientResponse.schemaBodyJson(Envelope)(response)
   return yield* Schema.decodeUnknownEffect(result)(body.result)
 })
-
-// Cloudflare returns unset values as null, "" or {}; those equal "not declared".
-const normalize = (value: unknown): unknown => {
-  if (Array.isArray(value)) return value.map((item) => normalize(item) ?? {})
-  if (typeof value !== "object" || value === null)
-    return value === "" ? undefined : (value ?? undefined)
-  const entries = Object.entries(value)
-    .map(([key, item]) => [key, normalize(item)] as const)
-    .filter(([, item]) => item !== undefined)
-  return entries.length === 0 ? undefined : Object.fromEntries(entries)
-}
-
-const difference = (field: string, declared: unknown, live: unknown): ReadonlyArray<string> => {
-  const [left, right] = [normalize(declared), normalize(live)]
-  return isDeepStrictEqual(left, right)
-    ? []
-    : [`${field}: declared ${JSON.stringify(left)}, live ${JSON.stringify(right)}`]
-}
 
 const compareRecord = Effect.fn("Cloudflare.compareRecord")(function* (declared: {
   readonly zone: Zone
@@ -242,24 +219,12 @@ const program = Effect.gen(function* () {
     { concurrency: 4 },
   )
 
-  const findings: ReadonlyArray<Finding> = [
+  yield* report([
     ...tunnelFindings.flat(),
     ...recordFindings,
     ...settingFindings,
     yield* compareBucket(backupBucket),
-  ]
-  for (const { differences, resource } of findings) {
-    yield* Console.log(`${differences.length === 0 ? "same     " : "DIFFERENT"}  ${resource}`)
-    for (const line of differences) yield* Console.log(`             ${line}`)
-  }
-
-  const different = findings.filter(({ differences }) => differences.length > 0).length
-  yield* Console.log(`\n${findings.length} compared, ${different} different.`)
-  if (different > 0) {
-    return yield* new ComparisonFailed({
-      message: `${different} resource(s) differ from config.ts.`,
-    })
-  }
+  ])
 })
 
 program.pipe(Effect.provide(FetchHttpClient.layer), NodeRuntime.runMain)
