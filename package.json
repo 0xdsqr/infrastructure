@@ -4,6 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "adopt:gateway": "alchemy deploy --config infra/cloudflare/alchemy.run.ts --stage prod --adopt --include 'gateway-tunnel' && alchemy deploy --config infra/cloudflare/alchemy.run.ts --stage prod --adopt --include 'cname-argocd-hooks-indigo.dsqr.dev' --include 'cname-s3.dsqr.dev' --include 'cname-cdn.dsqr.dev'",
+    "adopt:indigo": "alchemy deploy --config infra/cloudflare/alchemy.run.ts --stage prod --adopt --include 'indigo-tunnel' && alchemy deploy --config infra/cloudflare/alchemy.run.ts --stage prod --adopt --include 'cname-tastingswithtay.com' --include 'cname-admin.tastingswithtay.com' --include 'cname-dsqr.dev'",
     "adopt:mail": "alchemy deploy --config infra/cloudflare/alchemy.run.ts --stage prod --adopt --include 'mail-*'",
     "adopt:zones": "alchemy deploy --config infra/cloudflare/alchemy.run.ts --stage prod --adopt --include 'dsqrDev-*' --include 'tastingswithtayCom-*'",
     "check": "npm run lint && npm run typecheck",

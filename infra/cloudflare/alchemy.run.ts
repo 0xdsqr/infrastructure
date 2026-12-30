@@ -52,11 +52,6 @@ const tunnelEdge = Effect.fn("Cloudflare.tunnelEdge")(function* (
     ],
   })
 
-  // Look the tunnel up instead of using `tunnel.tunnelId`, so the plan knows
-  // the ID up front, can find the existing CNAMEs, and fails if the tunnel is
-  // missing. Switch to `tunnel.tunnelId` once the tunnel is adopted.
-  const live = Cloudflare.Tunnel.Tunnel.lookup({ name: spec.name })
-
   yield* Effect.forEach(
     spec.ingressRules,
     ({ hostname, zone }) =>
@@ -64,7 +59,7 @@ const tunnelEdge = Effect.fn("Cloudflare.tunnelEdge")(function* (
         zoneId: zoneIds[zone],
         name: hostname,
         type: "CNAME",
-        content: Output.interpolate`${live.tunnelId}.cfargotunnel.com`,
+        content: Output.interpolate`${tunnel.tunnelId}.cfargotunnel.com`,
         proxied: true,
       }),
     { discard: true },
