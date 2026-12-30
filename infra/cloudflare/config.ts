@@ -1,4 +1,5 @@
-// Plain data only. alchemy.run.ts turns it into resources.
+// Plain data only. The *.run.ts files turn it into resources.
+import type * as Cloudflare from "@alchemy.run/cloudflare"
 
 export const zones = {
   dsqrDev: "dsqr.dev",
@@ -142,3 +143,33 @@ export const zoneSettings = {
   tls_1_3: "on",
   ssl: "strict",
 } as const
+
+/**
+ * Every setting is declared, even the defaults: a deploy clears lifecycle, CORS
+ * and domain settings that are missing here.
+ */
+export const backupBucket = {
+  name: "dsqr-platform-backups",
+  locationHint: "enam",
+  jurisdiction: "default",
+  storageClass: "Standard",
+  publicAccess: false,
+  localUploads: false,
+  domains: [],
+  cors: [],
+  lifecycleRules: [
+    {
+      id: "Default Multipart Abort Rule",
+      enabled: true,
+      abortMultipartUploadsTransition: { condition: { type: "Age", maxAge: 7 * 24 * 60 * 60 } },
+    },
+  ],
+  // Nobody can delete or overwrite a backup for 30 days after it is written.
+  locks: [
+    {
+      id: "retain-all-objects",
+      enabled: true,
+      condition: { type: "Age", maxAgeSeconds: 30 * 24 * 60 * 60 },
+    },
+  ],
+} satisfies Cloudflare.R2.BucketProps

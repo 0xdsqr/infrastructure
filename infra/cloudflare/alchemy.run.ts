@@ -1,14 +1,12 @@
 // Alchemy manages every resource here. Pulumi (on master) still lists them in its
 // state, so do not run its Cloudflare stack: whichever tool ran last would win.
-// That stack is retired once the R2 bucket and the Vault stack, which reads the
-// tunnel token from its outputs, have moved over.
+// That stack is retired once the Vault stack, which reads the tunnel token from
+// its outputs, has moved over.
 //
 // The plan compares this file with Alchemy's state, not with the live values.
 // Run `npm run compare:cloudflare` to check those.
 //
-// The R2 backup bucket is left out for now. Adopting it clears any CORS,
-// lifecycle or custom domain settings that are not declared, so its live
-// settings have to be recorded first (`npm run inspect:r2`).
+// The R2 backup bucket has its own stack and token: see backups.run.ts.
 import * as Cloudflare from "@alchemy.run/cloudflare"
 import * as Alchemy from "alchemy"
 import * as Output from "alchemy/Output"

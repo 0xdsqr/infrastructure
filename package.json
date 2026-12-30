@@ -6,9 +6,10 @@
   "scripts": {
     "check": "npm run lint && npm run typecheck",
     "compare:cloudflare": "node infra/cloudflare/compare.ts",
+    "deploy:backups": "alchemy deploy --config infra/cloudflare/backups.run.ts --stage prod --adopt",
     "deploy:cloudflare": "alchemy deploy --config infra/cloudflare/alchemy.run.ts --stage prod",
-    "inspect:r2": "node infra/cloudflare/inspect-r2.ts",
     "lint": "oxlint --deny-warnings .",
+    "plan:backups": "alchemy plan --config infra/cloudflare/backups.run.ts --stage prod --adopt --detailed",
     "plan:cloudflare": "alchemy plan --config infra/cloudflare/alchemy.run.ts --stage prod --detailed",
     "state:bootstrap": "alchemy state bootstrap --config infra/cloudflare/alchemy.run.ts",
     "typecheck": "tsc -p infra"

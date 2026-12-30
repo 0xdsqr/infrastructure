@@ -6,7 +6,15 @@ import { NodeRuntime } from "@effect/platform-node"
 import { Config, Console, Data, Effect, Schema } from "effect"
 import { FetchHttpClient, HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http"
 
-import { dnsRecords, mailHostname, tunnels, zones, zoneSettings, type Zone } from "./config.ts"
+import {
+  backupBucket,
+  dnsRecords,
+  mailHostname,
+  tunnels,
+  zones,
+  zoneSettings,
+  type Zone,
+} from "./config.ts"
 import { environment } from "./environment.ts"
 
 class ComparisonFailed extends Data.TaggedError("ComparisonFailed")<{
@@ -20,6 +28,14 @@ const LiveTunnel = Schema.Struct({ id: Schema.String, name: Schema.String })
 const LiveTunnelConfiguration = Schema.Struct({
   config: Schema.NullOr(Schema.Record(Schema.String, Schema.Unknown)),
 })
+const LiveRules = Schema.Struct({ rules: Schema.optional(Schema.Array(Schema.Unknown)) })
+const LiveBucket = Schema.Struct({
+  location: Schema.String,
+  jurisdiction: Schema.String,
+  storage_class: Schema.String,
+})
+const LiveSwitch = Schema.Struct({ enabled: Schema.Boolean })
+const LiveDomains = Schema.Struct({ domains: Schema.Array(Schema.Unknown) })
 const LiveSetting = Schema.Struct({ value: Schema.Unknown })
 const LiveRecord = Schema.Struct({
   content: Schema.String,
@@ -33,8 +49,9 @@ const get = Effect.fn("Cloudflare.get")(function* <S extends Schema.Constraint>(
   path: string,
   result: S,
   urlParams: Readonly<Record<string, string>> = {},
+  tokenName = "CLOUDFLARE_API_TOKEN",
 ) {
-  const token = yield* Config.Redacted("CLOUDFLARE_API_TOKEN")
+  const token = yield* Config.Redacted(tokenName)
   const request = HttpClientRequest.get(`https://api.cloudflare.com/client/v4${path}`, {
     urlParams,
   }).pipe(HttpClientRequest.bearerToken(token))
@@ -170,6 +187,45 @@ const compareSetting = Effect.fn("Cloudflare.compareSetting")(function* (
   }
 })
 
+const compareBucket = Effect.fn("Cloudflare.compareBucket")(function* (
+  declared: typeof backupBucket,
+) {
+  const account = yield* Config.String("CLOUDFLARE_ACCOUNT_ID")
+  const read = <S extends Schema.Constraint>(path: string, result: S) =>
+    get(
+      `/accounts/${account}/r2/buckets/${declared.name}${path}`,
+      result,
+      {},
+      "CLOUDFLARE_R2_API_TOKEN",
+    )
+  const bucket = yield* read("", LiveBucket)
+  const lifecycle = yield* read("/lifecycle", LiveRules)
+  const lock = yield* read("/lock", LiveRules)
+  // A bucket without CORS rules answers 404.
+  const cors = yield* read("/cors", LiveRules).pipe(
+    Effect.catchTag("HttpClientError", (error) =>
+      error.response?.status === 404 ? Effect.succeed({ rules: [] }) : Effect.fail(error),
+    ),
+  )
+  const publicUrl = yield* read("/domains/managed", LiveSwitch)
+  const localUploads = yield* read("/local-uploads", LiveSwitch)
+  const { domains } = yield* read("/domains/custom", LiveDomains)
+  return {
+    resource: `R2 ${declared.name}`,
+    differences: [
+      ...difference("location", declared.locationHint, bucket.location.toLowerCase()),
+      ...difference("jurisdiction", declared.jurisdiction, bucket.jurisdiction),
+      ...difference("storage class", declared.storageClass, bucket.storage_class),
+      ...difference("lifecycle", declared.lifecycleRules, lifecycle.rules ?? []),
+      ...difference("lock", declared.locks, lock.rules ?? []),
+      ...difference("cors", declared.cors, cors.rules ?? []),
+      ...difference("domains", declared.domains, domains),
+      ...difference("public access", declared.publicAccess, publicUrl.enabled),
+      ...difference("local uploads", declared.localUploads, localUploads.enabled),
+    ],
+  }
+})
+
 const program = Effect.gen(function* () {
   const { mailIpv4 } = yield* environment
   const tunnelFindings = yield* Effect.forEach(Object.values(tunnels), compareTunnel)
@@ -190,6 +246,7 @@ const program = Effect.gen(function* () {
     ...tunnelFindings.flat(),
     ...recordFindings,
     ...settingFindings,
+    yield* compareBucket(backupBucket),
   ]
   for (const { differences, resource } of findings) {
     yield* Console.log(`${differences.length === 0 ? "same     " : "DIFFERENT"}  ${resource}`)
