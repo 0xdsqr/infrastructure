@@ -18,6 +18,9 @@ const shared = {
   cloudInit: { storage: "local-lvm", userData: "local:snippets/user-data-test.yaml" },
 } as const
 
+// Shows the VM the real CPU. Frigate needs AVX2, which "qemu64" does not have.
+const realCpu = { ...shared.options, cpu: "host" }
+
 const network = (vlan: number, mac?: string) => ({
   bridge: "vmbr0",
   vlan,
@@ -127,6 +130,29 @@ export const virtualMachines: Readonly<Record<string, VirtualMachineProps>> = {
     memoryMiB: 8192,
     network: network(30, "02:00:00:00:11:80"),
     disks: [{ interface: "scsi0", storage: "ssd-dsqr-raid-002", sizeGiB: 64 }],
+  },
+  // Ids 1200 to 1220 belonged to an old cluster. The firewall may still have rules for it.
+  hestia: {
+    ...shared,
+    name: "hestia",
+    vmId: 1240,
+    tags: ["home", "nixos", "server"],
+    cores: 4,
+    memoryMiB: 8192,
+    network: network(30, "02:00:00:00:12:40"),
+    disks: [{ interface: "scsi0", storage: "ssd-dsqr-raid-002", sizeGiB: 128, discard: true }],
+    options: realCpu,
+  },
+  apollo: {
+    ...shared,
+    name: "apollo",
+    vmId: 1260,
+    tags: ["media", "nixos", "server"],
+    cores: 4,
+    memoryMiB: 8192,
+    network: network(30, "02:00:00:00:12:60"),
+    disks: [{ interface: "scsi0", storage: "ssd-dsqr-raid-002", sizeGiB: 128, discard: true }],
+    options: realCpu,
   },
   ...Object.fromEntries(
     [
