@@ -77,10 +77,24 @@ const diskOptions = ({ backup = true, discard = false, replicate = true, serial 
   backup: backup ? undefined : "0",
   replicate: replicate ? undefined : "0",
   serial,
+  // Always the default. A clone would otherwise keep what the template has.
+  aio: undefined,
+  cache: undefined,
+  iothread: undefined,
+  ssd: undefined,
 })
 
 // Proxmox writes a default either way: not at all, or in full.
-const optionDefaults: Options = { discard: "ignore", backup: "1", replicate: "1" }
+const optionDefaults: Options = {
+  aio: "io_uring",
+  backup: "1",
+  cache: "none",
+  discard: "ignore",
+  firewall: "0",
+  iothread: "0",
+  replicate: "1",
+  ssd: "0",
+}
 
 const mergeOptions = (live: Options, declared: Readonly<Record<string, string | undefined>>) =>
   Object.fromEntries(
@@ -138,11 +152,12 @@ const networkChanges = (
   const matches =
     live["bridge"] === bridge &&
     live["tag"] === String(vlan) &&
+    (live["firewall"] ?? optionDefaults["firewall"]) === optionDefaults["firewall"] &&
     liveMac !== undefined &&
     (mac === undefined || liveMac.toLowerCase() === mac.toLowerCase())
   if (matches) return []
 
-  const { model: _, tag: _tag, bridge: _bridge, virtio: _virtio, ...others } = live
+  const { model: _, tag: _tag, bridge: _bridge, firewall: _off, virtio: _virtio, ...others } = live
   const address = mac ?? liveMac
   const wanted = [
     address === undefined ? "virtio" : `virtio=${address}`,
@@ -229,10 +244,10 @@ export const findExtraDevices = (vm: VirtualMachineProps, config: MachineConfig)
 
 /** Options of the declared disks and network card that the declaration does not mention. */
 export const findExtraOptions = (vm: VirtualMachineProps, config: MachineConfig) => {
-  const known = /^(volume|size|discard|backup|replicate|serial|virtio|bridge|tag)$/
+  const known = /^(volume|size|serial|virtio|bridge|tag)$/
   return ["net0", ...vm.disks.map((disk) => disk.interface)].flatMap((key) =>
     Object.entries(parse(text(config, key) ?? "", "volume"))
-      .filter(([option]) => !known.test(option))
+      .filter(([option]) => !known.test(option) && !(option in optionDefaults))
       .map(([option, value]) => `${key} ${option}: ${value}`),
   )
 }
