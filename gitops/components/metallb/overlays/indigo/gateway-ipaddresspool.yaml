@@ -1,0 +1,17 @@
+apiVersion: metallb.io/v1beta1
+kind: IPAddressPool
+metadata:
+  name: gateway
+  namespace: metallb-system
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  labels:
+    app.kubernetes.io/name: metallb
+    app.kubernetes.io/part-of: cluster-networking
+    platform.dsqr.dev/owner: platform
+    platform.dsqr.dev/tier: platform-addon
+spec:
+  addresses:
+    - 10.10.80.200/32
+  autoAssign: false
+  avoidBuggyIPs: true

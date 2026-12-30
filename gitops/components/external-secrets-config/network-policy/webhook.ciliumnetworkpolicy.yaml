@@ -1,0 +1,24 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: external-secrets-webhook-access
+  namespace: external-secrets
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/instance: external-secrets
+      app.kubernetes.io/name: external-secrets-webhook
+  enableDefaultDeny:
+    ingress: false
+    egress: false
+  ingress:
+    # Host-originated API requests use Cilium's node-router address and arrive as
+    # remote-node on the VXLAN datapath (verified in Hubble). Permit nodes only on
+    # the webhook port, never all cluster workloads.
+    - fromEntities: [kube-apiserver, remote-node]
+      toPorts:
+        - ports:
+            - port: "10250"
+              protocol: TCP
