@@ -25,7 +25,8 @@ export const ReverseDnsProvider = () =>
       const address = found?.server?.public_net.ipv4
       return address ? { ipv4: address.ip, hostname: address.dns_ptr } : undefined
     }),
-    matches: ({ hostname }, live) => live.hostname === hostname,
+    differences: ({ hostname }, live) =>
+      live.hostname === hostname ? [] : [`declared ${hostname}, live ${live.hostname}`],
     write: Effect.fn("ReverseDns.write")(function* ({ hostname, serverId }, live) {
       if (live === undefined) return
       const { action } = yield* changeServerDnsPtr({

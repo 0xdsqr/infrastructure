@@ -27,8 +27,10 @@ type Options = {
 const ErrorBody = Schema.fromJsonString(
   Schema.Struct({
     message: Schema.optional(Schema.String),
-    // Proxmox: one message for each rejected parameter.
-    errors: Schema.optional(Schema.Record(Schema.String, Schema.String)),
+    // Proxmox: one message for each rejected parameter. Vault: a list.
+    errors: Schema.optional(
+      Schema.Union([Schema.Array(Schema.String), Schema.Record(Schema.String, Schema.String)]),
+    ),
   }),
 )
 
@@ -72,7 +74,13 @@ export const send = Effect.fn("api.send")(function* (
       Option.match({
         onNone: () => "",
         onSome: ({ errors = {}, message }) =>
-          [message?.trim(), ...Object.entries(errors).map(([name, text]) => `${name}: ${text}`)]
+          [
+            message,
+            ...(Array.isArray(errors)
+              ? errors
+              : Object.entries(errors).map(([name, text]) => `${name}: ${text}`)),
+          ]
+            .map((text) => text?.replace(/\s+/g, " ").trim())
             .filter((text) => text)
             .map((text) => `: ${text}`)
             .join(""),

@@ -22,7 +22,8 @@ export const Policy = Resource<Policy>("Tailscale.Policy")
 export const PolicyProvider = () =>
   settingProvider(Policy, {
     read: () => Tailscale.use(({ getPolicy }) => getPolicy),
-    matches: ({ policy }, live) => isDeepStrictEqual(policy, live.policy),
+    differences: ({ policy }, live) =>
+      isDeepStrictEqual(policy, live.policy) ? [] : ["the live policy is not the one in config.ts"],
     write: Effect.fn("Policy.write")(function* ({ policy }, live) {
       const tailscale = yield* Tailscale
       if (live?.etag === undefined) {

@@ -23,7 +23,10 @@ export const DeviceTagsProvider = () =>
         Effect.map((device) => device && { name: device.name, tags: device.tags ?? [] }),
       ),
     // Tags have no order.
-    matches: ({ tags }, live) => new Set(tags).symmetricDifference(new Set(live.tags)).size === 0,
+    differences: ({ tags }, live) =>
+      new Set(tags).symmetricDifference(new Set(live.tags)).size === 0
+        ? []
+        : [`${live.name}: declared ${tags.join(", ")}, live ${live.tags.join(", ") || "none"}`],
     write: ({ deviceId, tags }) =>
       Tailscale.use(({ setDeviceTags }) => setDeviceTags(deviceId, tags)),
   })
