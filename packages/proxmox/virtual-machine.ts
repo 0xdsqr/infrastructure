@@ -86,23 +86,26 @@ export const VirtualMachineProvider = () =>
         yield* proxmox.clone(news.templateVmId, news, { name: news.name, storage })
       }
 
-      const live = before ?? (yield* proxmox.getMachine(news))
-      if (live === undefined) {
-        return yield* new VirtualMachineError({ message: `${fqn}: the new VM did not appear.` })
-      }
-      const changes = findChanges(news, live)
-      if (changes.length === 0) return attributes(news)
-      yield* refuseUnfixable(fqn, changes)
-
-      const settings = Object.assign({}, ...changes.map(({ set }) => set))
-      if (Object.keys(settings).length > 0) {
+      let live = before ?? (yield* proxmox.getMachine(news))
+      let changes: ReadonlyArray<Change> = []
+      // Twice, because Proxmox can overwrite the boot order while it adds a CD drive.
+      for (let round = 0; round < 2; round++) {
+        if (live === undefined) {
+          return yield* new VirtualMachineError({ message: `${fqn}: the new VM did not appear.` })
+        }
+        changes = findChanges(news, live)
+        yield* refuseUnfixable(fqn, changes)
+        const settings = Object.assign({}, ...changes.map(({ set }) => set))
+        if (Object.keys(settings).length === 0) break
         // The digest makes Proxmox refuse if someone edited the VM since we read it.
         const digest = live.config["digest"]
         yield* proxmox.configure(news, {
           ...settings,
           ...(digest === undefined ? {} : { digest: String(digest) }),
         })
+        live = yield* proxmox.getMachine(news)
       }
+
       for (const { grow } of changes) {
         if (grow) yield* proxmox.growDisk(news, grow.disk, grow.sizeGiB)
       }
