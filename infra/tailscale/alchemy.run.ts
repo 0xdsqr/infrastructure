@@ -1,6 +1,5 @@
 // The tailnet: its access policy, the Indigo nodes' tags, and the keys that enroll
-// new servers. Once this stack has been deployed, do not run the Pulumi `tailscale`
-// stack on master: whichever tool ran last would win.
+// new servers.
 //
 // Unlike the other stacks, this one's plan does check the live policy and tags.
 import * as Alchemy from "alchemy"

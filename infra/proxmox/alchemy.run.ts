@@ -1,6 +1,4 @@
-// Every VM on the Proxmox host. Once this stack has been deployed, do not run the
-// Pulumi stack for Proxmox (named `pulumi`) on master: whichever tool ran last
-// would win.
+// Every VM on the Proxmox host.
 //
 // The plan checks the live VMs and prints what it would change.
 import * as Alchemy from "alchemy"

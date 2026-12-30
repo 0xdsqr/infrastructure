@@ -1,5 +1,4 @@
-// The mail server. Once this stack has been deployed, do not run the Pulumi
-// `hetzner` stack on master: whichever tool ran last would win.
+// The mail server.
 //
 // Run `npm run compare:hetzner` first. The plan does not check the live server.
 import * as Hetzner from "@alchemy.run/hetzner"

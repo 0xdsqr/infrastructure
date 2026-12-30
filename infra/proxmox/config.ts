@@ -1,6 +1,6 @@
 import type { VirtualMachineProps } from "../plugins/proxmox/index.ts"
 
-// "pulumi" is on the live VMs. It stays until this stack has taken them over.
+// "pulumi" is left over from the tool that made these VMs. Only a label.
 const tags = (...specific: ReadonlyArray<string>) => [...specific, "nixos", "server", "pulumi"]
 
 const shared = {

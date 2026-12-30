@@ -1,7 +1,5 @@
-// Alchemy manages every resource here. Pulumi (on master) still lists them in its
-// state, so do not run its Cloudflare stack: whichever tool ran last would win.
-// That stack is retired once the Vault stack, which reads the tunnel token from
-// its outputs, has moved over.
+// Tunnels, DNS records and zone settings. The Vault stack reads the Indigo tunnel's
+// token from this one's state.
 //
 // The plan compares this file with Alchemy's state, not with the live values.
 // Run `npm run compare:cloudflare` to check those.

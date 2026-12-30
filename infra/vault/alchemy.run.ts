@@ -1,6 +1,4 @@
-// Vault's mounts, policies, logins and certificate roles. Once this stack has been
-// deployed, do not run the Pulumi `vault` stack on master: whichever tool ran last
-// would win.
+// Vault's mounts, policies, logins and certificate roles.
 //
 // The plan checks the live settings and prints what it would change. Not managed
 // here: the AppRole login method, the shared CA `pki_int`, AppRole secret IDs,
