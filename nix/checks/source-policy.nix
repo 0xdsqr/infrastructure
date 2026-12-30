@@ -10,9 +10,6 @@ let
     ".env"
     ".env.development"
     ".envrc.local"
-    "Pulumi.dev.yaml"
-    "Pulumi.production.yaml"
-    "proxmox-dev.pulumi-state.json"
     "private.key"
     "certificate.pem"
     "identity.p12"
@@ -21,7 +18,6 @@ let
 
   allowedNames = [
     ".env.example"
-    "Pulumi.yaml"
     "certificate.crt"
     "package.json"
   ];
@@ -56,8 +52,6 @@ runCommand "infrastructure-source-policy-check" { } ''
         -name '.env' \
         -o -name '.envrc.local' \
         -o \( -name '.env.*' ! -name '.env.example' \) \
-        -o -name 'Pulumi.*.yaml' \
-        -o -name '*.pulumi-state.json' \
         -o -name '*.key' \
         -o -name '*.pem' \
         -o -name '*.p12' \
