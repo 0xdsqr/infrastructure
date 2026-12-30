@@ -8,13 +8,10 @@ result*
 .local-notes/
 .alchemy/
 .direnv
-.pulumi
 .env
 .env.*
 !.env.example
 .envrc.local
-Pulumi.*.yaml
-*.pulumi-state.json
 *.key
 *.pem
 *.p12
