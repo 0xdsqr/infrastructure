@@ -4,12 +4,17 @@ import { Console, Effect, Layer } from "effect"
 import { FetchHttpClient } from "effect/http"
 
 import { report } from "../compare.ts"
-import { findChanges, findExtraDevices, Proxmox } from "../plugins/proxmox/index.ts"
+import {
+  findChanges,
+  findExtraDevices,
+  findExtraOptions,
+  Proxmox,
+} from "../plugins/proxmox/index.ts"
 import { virtualMachines } from "./config.ts"
 
 // Declared, unique to each VM, or private.
 const skipped =
-  /^(name|tags|cores|sockets|memory|onboot|agent|net0|ide2|scsi\d+|citype|cicustom|ipconfig0|digest|meta|smbios1|vmgenid)$/
+  /^(name|tags|cores|sockets|memory|onboot|agent|net0|ide[23]|scsi\d+|citype|cicustom|ipconfig0|digest|meta|smbios1|vmgenid)$/
 const nameOnly = /^(description|sshkeys|cipassword|ciuser|args|hookscript)$/
 
 const program = Effect.gen(function* () {
@@ -22,12 +27,15 @@ const program = Effect.gen(function* () {
 
   // Settings that config.ts says nothing about. Alchemy leaves them alone.
   const others = new Map<string, Array<string>>()
-  for (const { id, live } of machines) {
-    for (const [key, value] of Object.entries(live?.config ?? {})) {
-      if (skipped.test(key)) continue
-      const setting = nameOnly.test(key) ? `${key} (value hidden)` : `${key}: ${value}`
-      others.set(setting, [...(others.get(setting) ?? []), id])
-    }
+  for (const { id, live, vm } of machines) {
+    if (live === undefined) continue
+    const settings = [
+      ...Object.entries(live.config)
+        .filter(([key]) => !skipped.test(key) && !(key in vm.options))
+        .map(([key, value]) => (nameOnly.test(key) ? `${key} (value hidden)` : `${key}: ${value}`)),
+      ...findExtraOptions(vm, live.config),
+    ]
+    for (const setting of settings) others.set(setting, [...(others.get(setting) ?? []), id])
   }
   yield* Console.log("Live settings that are not declared:")
   for (const [setting, ids] of [...others].toSorted()) {

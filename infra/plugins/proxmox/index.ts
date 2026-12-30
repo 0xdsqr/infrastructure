@@ -6,7 +6,12 @@ import { Proxmox } from "./client.ts"
 import { VirtualMachine, VirtualMachineProvider } from "./virtual-machine.ts"
 
 export { Proxmox, VirtualMachine }
-export { findChanges, findExtraDevices, type VirtualMachineProps } from "./settings.ts"
+export {
+  findChanges,
+  findExtraDevices,
+  findExtraOptions,
+  type VirtualMachineProps,
+} from "./settings.ts"
 
 export class Providers extends Provider.ProviderCollection<Providers>()("Proxmox") {}
 

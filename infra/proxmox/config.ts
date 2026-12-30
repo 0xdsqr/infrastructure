@@ -6,6 +6,15 @@ const tags = (...specific: ReadonlyArray<string>) => [...specific, "nixos", "ser
 const shared = {
   node: "pve",
   templateVmId: 9000,
+  options: {
+    balloon: "0",
+    boot: "order=scsi0;net0;ide3",
+    cpu: "qemu64",
+    numa: "0",
+    ostype: "other",
+    scsihw: "virtio-scsi-single",
+    serial0: "socket",
+  },
   cloudInit: { storage: "local-lvm", userData: "local:snippets/user-data-test.yaml" },
 } as const
 

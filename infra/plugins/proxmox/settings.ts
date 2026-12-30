@@ -29,6 +29,8 @@ export type VirtualMachineProps = {
   }
   readonly disks: readonly [Disk, ...ReadonlyArray<Disk>]
   readonly cloudInit: { readonly storage: string; readonly userData: string }
+  /** Any other setting, by the name and in the format that Proxmox uses. */
+  readonly options: Settings
   /** Only used to create the VM. */
   readonly templateVmId: number
 }
@@ -149,6 +151,9 @@ const networkChanges = (
   return [{ text: `net0: declared ${wanted}, live ${text(config, "net0")}`, set: { net0: wanted } }]
 }
 
+// "none" is an empty drive, and "cdrom" is the drive of the host itself.
+const isEmptyDrive = (value: string | undefined) => /^(none|cdrom)(,|$)/.test(value ?? "")
+
 /** Everything in which the live VM differs from its declaration. */
 export const findChanges = (
   vm: VirtualMachineProps,
@@ -189,8 +194,8 @@ export const findChanges = (
       : [{ text: "agent: declared enabled", set: { agent: "enabled=1,type=virtio" } }]),
     ...networkChanges(config, vm.network),
     ...vm.disks.flatMap((disk) => diskChanges(config, disk)),
-    ...(cloudInitDrive === ""
-      ? [{ text: "ide2: missing", set: { ide2: `${vm.cloudInit.storage}:cloudinit` } }]
+    ...(cloudInitDrive === "" || isEmptyDrive(text(config, "ide2"))
+      ? [{ text: "ide2: no cloud-init", set: { ide2: `${vm.cloudInit.storage}:cloudinit` } }]
       : cloudInitDrive.startsWith(`${vm.cloudInit.storage}:`) &&
           cloudInitDrive.includes("cloudinit")
         ? []
@@ -199,6 +204,11 @@ export const findChanges = (
               text: `ide2: declared cloud-init on ${vm.cloudInit.storage}, live ${cloudInitDrive}`,
             },
           ]),
+    // Every VM has a CD drive here. What is in it does not matter.
+    ...(text(config, "ide3") === undefined
+      ? [{ text: "ide3: no CD drive", set: { ide3: "none,media=cdrom" } }]
+      : []),
+    ...Object.entries(vm.options).flatMap(([key, value]) => plain(key, value)),
     ...plain("citype", "nocloud"),
     ...plain("cicustom", `user=${vm.cloudInit.userData}`),
     ...plain("ipconfig0", "ip=dhcp"),
@@ -212,6 +222,17 @@ export const findExtraDevices = (vm: VirtualMachineProps, config: MachineConfig)
   return Object.keys(config).filter(
     (key) =>
       /^(scsi|virtio|sata|ide|net|efidisk|tpmstate|unused|hostpci|usb)\d+$/.test(key) &&
-      !declared.has(key),
+      !declared.has(key) &&
+      !isEmptyDrive(text(config, key)),
+  )
+}
+
+/** Options of the declared disks and network card that the declaration does not mention. */
+export const findExtraOptions = (vm: VirtualMachineProps, config: MachineConfig) => {
+  const known = /^(volume|size|discard|backup|replicate|serial|virtio|bridge|tag)$/
+  return ["net0", ...vm.disks.map((disk) => disk.interface)].flatMap((key) =>
+    Object.entries(parse(text(config, key) ?? "", "volume"))
+      .filter(([option]) => !known.test(option))
+      .map(([option, value]) => `${key} ${option}: ${value}`),
   )
 }
