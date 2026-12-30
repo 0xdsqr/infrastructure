@@ -54,6 +54,8 @@ const program = Effect.gen(function* () {
         ...difference("labels", mailServer.labels, ownLabels(server.labels)),
         ...difference("public IPv4", mailServer.enableIpv4, server.public_net.ipv4 !== null),
         ...difference("public IPv6", mailServer.enableIpv6, server.public_net.ipv6 !== null),
+        // Alchemy has no option for backups, so only this check notices them.
+        ...difference("backups", false, server.backup_window !== null),
         ...difference("delete protection", mailServer.deleteProtection, server.protection.delete),
         ...difference("rebuild protection", mailServer.deleteProtection, server.protection.rebuild),
         ...difference(
