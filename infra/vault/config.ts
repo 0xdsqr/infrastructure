@@ -1,492 +1,181 @@
-import type {
-  VaultAuditConfig,
-  VaultExternalSecretsPolicyConfig,
-  VaultExternalSecretsKubernetesAuthBoundaryInventory,
-  VaultHumanAdminPolicyConfig,
-  VaultKvMountConfig,
-  VaultPkiIssuerInventory,
-  VaultRaftSnapshotAppRoleConfig,
-  VaultFoundationResourceNames,
-  VaultSecretPathInventory,
-} from "./types.ts"
 import { indigoKubernetesCaCert } from "./certificates.ts"
-import { indigoHostTelemetryIssuers } from "./indigo-host-telemetry.ts"
+import { secretPaths } from "./secret-paths.ts"
 
-const resourceNames = {
-  provider: "vault",
-  kvMount: "kv",
-  kvConfig: "kv-config",
-  humanAdminPolicy: "human-admin-policy",
-  externalSecretsTokenSelfPolicy: "external-secrets-token-self-policy",
-  externalSecretsKubernetesRole: "external-secrets-kubernetes-role",
-  audit: "audit",
-} satisfies VaultFoundationResourceNames
-
-const kv = {
+export const kv = {
   path: "kv",
   description: "Homelab KV v2 secrets managed by Vault.",
   maxVersions: 10,
-  casRequired: false,
-} satisfies VaultKvMountConfig
+}
 
-const secretPaths = {
-  indigoGhcrPull: {
-    path: "dsqr-labs/clusters/indigo/platform/ghcr-pull",
-    description:
-      "GHCR pull-only credentials projected into onboarded Indigo application namespaces.",
-    fields: ["server", "username", "password", "email"],
-  },
-  indigoDotdevWeb: {
-    path: "dsqr-labs/clusters/indigo/apps/dotdev-web",
-    description: "Indigo Dotdev runtime-only database credential; no owner or migration login.",
-    fields: ["DATABASE_URL"],
-  },
-  indigoTastingsWithTayWeb: {
-    path: "dsqr-labs/clusters/indigo/apps/twt-web",
-    description: "Indigo Tastings with Tay public web runtime secrets.",
-    fields: [
-      "AUTH_SECRET",
-      "DATABASE_URL",
-      "DISCORD_CLIENT_SECRET",
-      "S3_ACCESS_KEY",
-      "S3_SECRET_KEY",
-    ],
-  },
-  indigoTastingsWithTayAdmin: {
-    path: "dsqr-labs/clusters/indigo/apps/twt-admin",
-    description: "Indigo Tastings with Tay admin runtime secrets; social providers are disabled.",
-    fields: ["AUTH_SECRET", "DATABASE_URL", "S3_ACCESS_KEY", "S3_SECRET_KEY"],
-  },
-  indigoCloudflareTunnel: {
-    path: "dsqr-labs/clusters/indigo/cloudflare/tunnel",
-    description:
-      "Indigo-only Cloudflare tunnel connector token; no Cloudflare account API credentials.",
-    fields: ["token"],
-  },
-  fidaraApi: {
-    path: "homelab/apps/fidara/api",
-    description: "Runtime secrets for the Fidara API.",
-    fields: ["DATABASE_URL", "FIDARA_API_KEY_PEPPER", "FIDARA_API_KEYS"],
-  },
-  fidaraWeb: {
-    path: "homelab/apps/fidara/web",
-    description: "Runtime secrets for the Fidara web app.",
-    fields: [
-      "BETTER_AUTH_SECRET",
-      "DATABASE_URL",
-      "FIDARA_API_KEY_PEPPER",
-      "FIDARA_INTERNAL_API_KEY",
-    ],
-  },
-  cloudflare: {
-    path: "homelab/infra/cloudflare",
-    description: "Cloudflare account, zone, tunnel, and API token inputs.",
-    fields: [
-      "CLOUDFLARE_API_TOKEN",
-      "CLOUDFLARE_R2_API_TOKEN",
-      "CLOUDFLARE_ACCOUNT_ID",
-      "CLOUDFLARE_DSQR_DEV_ZONE_ID",
-      "CLOUDFLARE_TWT_ZONE_ID",
-      "CLOUDFLARE_FIDARA_ZONE_ID",
-      "CLOUDFLARE_TUNNEL_SECRET",
-    ],
-  },
-  postgresKhaos: {
-    path: "homelab/infra/postgres/srv-lx-khaos",
-    description: "Shared Postgres endpoint metadata and administrative credentials for Khaos.",
-    fields: ["HOST", "PORT", "ADMIN_DATABASE_URL"],
-  },
-  postgresGrafana: {
-    path: "homelab/infra/postgres/srv-lx-khaos/databases/grafana",
-    description: "Grafana database credentials on Khaos Postgres.",
-    fields: ["DATABASE_URL", "PGUSER", "PGPASSWORD"],
-  },
-  postgresFidara: {
-    path: "homelab/infra/postgres/srv-lx-khaos/databases/fidara",
-    description: "Fidara database credentials on Khaos Postgres.",
-    fields: ["DATABASE_URL", "PGUSER", "PGPASSWORD"],
-  },
-  postgresFidaraDev: {
-    path: "homelab/infra/postgres/srv-lx-khaos/databases/fidara_dev",
-    description: "Fidara development database credentials on Khaos Postgres.",
-    fields: ["DATABASE_URL", "PGUSER", "PGPASSWORD"],
-  },
-  postgresTastingsWithTay: {
-    path: "homelab/infra/postgres/srv-lx-khaos/databases/tastingswithtay",
-    description: "Tastings with Tay database credentials on Khaos Postgres.",
-    fields: ["DATABASE_URL", "PGUSER", "PGPASSWORD"],
-  },
-  postgresDsqrDotdev: {
-    path: "homelab/infra/postgres/srv-lx-khaos/databases/dsqr-dotdev",
-    description: "dsqr.dev database credentials on Khaos Postgres.",
-    fields: ["DATABASE_URL", "PGUSER", "PGPASSWORD"],
-  },
-  postgresTcgPriceGuide: {
-    path: "homelab/infra/postgres/srv-lx-khaos/databases/tcg-price-guide",
-    description: "TCG price guide database credentials on Khaos Postgres.",
-    fields: ["DATABASE_URL", "PGUSER", "PGPASSWORD"],
-  },
-  rustfsKhaos: {
-    path: "homelab/infra/rustfs/srv-lx-khaos",
-    description: "RustFS endpoint and root access credentials.",
-    fields: ["S3_ENDPOINT", "S3_REGION", "S3_ACCESS_KEY", "S3_SECRET_KEY"],
-  },
-  vaultServer: {
-    path: "homelab/infra/vault/srv-lx-vault",
-    description: "Dedicated Vault endpoint metadata. Do not store root token or unseal keys here.",
-    fields: ["VAULT_ADDR"],
-  },
-  githubDeploymentPromoter: {
-    path: "dsqr-labs/platform/github/apps/deployment-promoter",
-    description: "GitHub App credentials for opening reviewed deployment promotion pull requests.",
-    fields: [
-      "githubAppSlug",
-      "githubAppID",
-      "githubAppClientID",
-      "githubAppInstallationID",
-      "githubAppPrivateKey",
-      "repository",
-    ],
-  },
-  githubPromotionTrigger: {
-    path: "dsqr-labs/platform/github/apps/promotion-trigger",
-    description:
-      "Trigger-only GitHub App credentials for dispatching the private promotion workflow.",
-    fields: [
-      "githubAppSlug",
-      "githubAppID",
-      "githubAppClientID",
-      "githubAppInstallationID",
-      "githubAppPrivateKey",
-      "repository",
-    ],
-  },
-  indigoBootstrapSmokeTest: {
-    path: "dsqr-labs/clusters/indigo/bootstrap/eso-smoke-test",
-    description: "Harmless validation data for the Indigo External Secrets bootstrap path.",
-    fields: ["message"],
-  },
-  indigoArgocdGithubWebhook: {
-    path: "dsqr-labs/clusters/indigo/platform/argocd/webhooks/github",
-    description: "Dedicated HMAC secret for authenticated GitHub webhooks to Indigo Argo CD.",
-    fields: ["secret"],
-  },
-  indigoArgocdDeploymentsRepo: {
-    path: "dsqr-labs/clusters/indigo/platform/argocd/repos/deployments",
-    description:
-      "Read-only GitHub App credentials for Indigo Argo CD to fetch private deployment state.",
-    fields: ["type", "url", "githubAppID", "githubAppInstallationID", "githubAppPrivateKey"],
-  },
-} satisfies VaultSecretPathInventory
-
-const humanAdminPolicy = {
-  name: "homelab-human-admin",
-} satisfies VaultHumanAdminPolicyConfig
-
-const audit = {
-  enabled: true,
-  type: "file",
-  // Adopt the existing device without replacement; description is immutable.
+export const audit = {
   path: "file_var_log",
+  type: "file",
+  // Empty, and the quotes below, because that is how the device was first added.
+  // Vault cannot edit one.
   description: "",
   options: {
     file_path: "/var/log/vault/audit.log",
     mode: "0600",
-    // Preserve the legacy option verbatim (including quotes) to avoid replacement.
     description: '"Homelab Vault audit log under /var/log/vault."',
   },
-} satisfies VaultAuditConfig
-
-const externalSecretsPolicies = {} satisfies Readonly<
-  Record<string, VaultExternalSecretsPolicyConfig>
->
-
-const externalSecretsKubernetesAuthBoundaries = {
-  indigo: {
-    backend: {
-      path: "kubernetes-indigo",
-      description: "Kubernetes authentication for the isolated Indigo cluster.",
-      kubernetesHost: "https://10.10.80.10:6443",
-      kubernetesCaCert: indigoKubernetesCaCert,
-      disableLocalCaJwt: true,
-    },
-    policies: {
-      ghcrPull: {
-        name: "indigo-external-secrets-ghcr-pull",
-        readPaths: [secretPaths.indigoGhcrPull.path],
-        resourceName: "external-secrets-policy-indigo-ghcr-pull",
-      },
-      dotdevWeb: {
-        name: "indigo-external-secrets-dotdev-web",
-        readPaths: [secretPaths.indigoDotdevWeb.path],
-        resourceName: "external-secrets-policy-indigo-dotdev-web",
-      },
-      tastingsWithTayWeb: {
-        name: "indigo-external-secrets-twt-web",
-        readPaths: [secretPaths.indigoTastingsWithTayWeb.path],
-        resourceName: "external-secrets-policy-indigo-twt-web",
-      },
-      tastingsWithTayAdmin: {
-        name: "indigo-external-secrets-twt-admin",
-        readPaths: [secretPaths.indigoTastingsWithTayAdmin.path],
-        resourceName: "external-secrets-policy-indigo-twt-admin",
-      },
-      cloudflareTunnel: {
-        name: "indigo-external-secrets-cloudflare-tunnel",
-        readPaths: [secretPaths.indigoCloudflareTunnel.path],
-        resourceName: "external-secrets-policy-indigo-cloudflare-tunnel",
-      },
-      argocdGithubWebhook: {
-        name: "indigo-external-secrets-argocd-github-webhook",
-        readPaths: [secretPaths.indigoArgocdGithubWebhook.path],
-        resourceName: "external-secrets-policy-indigo-argocd-github-webhook",
-      },
-      argocdDeploymentsRepo: {
-        name: "indigo-external-secrets-argocd-deployments-repo",
-        readPaths: [secretPaths.indigoArgocdDeploymentsRepo.path],
-        resourceName: "external-secrets-policy-indigo-argocd-deployments-repo",
-      },
-      bootstrapSmokeTest: {
-        name: "indigo-external-secrets-bootstrap-smoke-test",
-        readPaths: [secretPaths.indigoBootstrapSmokeTest.path],
-        resourceName: "external-secrets-policy-indigo-bootstrap-smoke-test",
-      },
-    },
-    role: {
-      backend: "kubernetes-indigo",
-      roleName: "indigo-external-secrets",
-      tokenSelfPolicyName: "indigo-external-secrets-token-self",
-      boundServiceAccountNames: ["external-secrets"],
-      boundServiceAccountNamespaces: ["external-secrets"],
-      tokenTtlSeconds: 1_200,
-      tokenMaxTtlSeconds: 3_600,
-      tokenExplicitMaxTtlSeconds: 3_600,
-    },
-    resourceNames: {
-      authBackend: "kubernetes-auth-backend-indigo",
-      authBackendConfig: "kubernetes-auth-backend-config-indigo",
-      tokenSelfPolicy: "external-secrets-token-self-policy-indigo",
-      kubernetesRole: "external-secrets-kubernetes-role-indigo",
-    },
-  },
-} satisfies VaultExternalSecretsKubernetesAuthBoundaryInventory
-
-const renewableAppRoleDefaults = {
-  backend: "approle",
-  secretIdNumUses: 0,
-  secretIdTtlSeconds: 0,
-  tokenTtlSeconds: 900,
-  tokenMaxTtlSeconds: 900,
-  tokenExplicitMaxTtlSeconds: 900,
-  tokenNumUses: 0,
 } as const
 
-const raftSnapshotAppRole = {
-  backend: "approle",
-  roleName: "vault-raft-snapshot",
-  roleId: "87b5b960-f1e8-4cc0-8d23-9ba8fcb07611",
-  policyName: "homelab-vault-raft-snapshot",
-  secretIdBoundCidrs: ["127.0.0.1/32", "::1/128", "10.10.30.110/32"],
-  tokenBoundCidrs: ["127.0.0.1/32", "::1/128", "10.10.30.110/32"],
-  tokenTtlSeconds: 900,
-  tokenMaxTtlSeconds: 900,
-  tokenExplicitMaxTtlSeconds: 900,
-} satisfies VaultRaftSnapshotAppRoleConfig
-
-const pkiIssuers = {
-  ...indigoHostTelemetryIssuers,
-  indigoTelemetryClient: {
-    backend: "pki_int",
-    certificatePurpose: "client",
-    roleName: "indigo-telemetry-client",
-    policyName: "dsqr-labs-pki-indigo-telemetry-client",
-    allowedDomains: ["indigo.telemetry-client.home.arpa"],
-    allowWildcardCertificates: false,
-    generateLease: false,
-    ttlHours: 720,
-    maxTtlHours: 720,
-    kubernetesAuthRole: {
-      backend: "kubernetes-indigo",
-      roleName: "indigo-telemetry-client-issuer",
-      boundServiceAccountNames: ["telemetry-client-issuer"],
-      boundServiceAccountNamespaces: ["observability"],
-      tokenTtlSeconds: 1_200,
-      tokenMaxTtlSeconds: 3_600,
-      tokenExplicitMaxTtlSeconds: 3_600,
+/** The Indigo cluster, whose service accounts log in to Vault. */
+export const indigo = {
+  mount: "kubernetes-indigo",
+  description: "Kubernetes authentication for the isolated Indigo cluster.",
+  host: "https://10.10.80.10:6443",
+  caCertificate: indigoKubernetesCaCert,
+  tokenSelfPolicy: "indigo-external-secrets-token-self",
+  externalSecrets: {
+    role: "indigo-external-secrets",
+    serviceAccount: "external-secrets",
+    namespace: "external-secrets",
+    /** One policy for each secret that External Secrets may read. */
+    reads: {
+      "ghcr-pull": secretPaths.indigoGhcrPull,
+      "dotdev-web": secretPaths.indigoDotdevWeb,
+      "twt-web": secretPaths.indigoTastingsWithTayWeb,
+      "twt-admin": secretPaths.indigoTastingsWithTayAdmin,
+      "cloudflare-tunnel": secretPaths.indigoCloudflareTunnel,
+      "argocd-github-webhook": secretPaths.indigoArgocdGithubWebhook,
+      "argocd-deployments-repo": secretPaths.indigoArgocdDeploymentsRepo,
+      "bootstrap-smoke-test": secretPaths.indigoBootstrapSmokeTest,
     },
+  },
+}
+
+/** A machine that logs in with an AppRole, only from its own addresses. */
+export type AppRole = {
+  readonly name: string
+  readonly addresses: ReadonlyArray<string>
+  /** Left out: Vault picks one. */
+  readonly roleId?: string
+}
+
+const vaultServer = ["127.0.0.1/32", "::1/128", "10.10.30.110/32"]
+
+export const raftSnapshot: AppRole & { readonly policy: string } = {
+  name: "vault-raft-snapshot",
+  roleId: "87b5b960-f1e8-4cc0-8d23-9ba8fcb07611",
+  policy: "homelab-vault-raft-snapshot",
+  addresses: vaultServer,
+}
+
+export type Issuer = {
+  /** The PKI role. */
+  readonly role: string
+  readonly domains: ReadonlyArray<string>
+  /** Left out: a server certificate. Never both. */
+  readonly purpose?: "client"
+  /** Allow `*.` in front of a domain. */
+  readonly wildcard?: true
+  /** Tie the certificate to the login that asked for it. */
+  readonly lease?: true
+  /** Left out: signed by the shared intermediate CA. */
+  readonly ownCa?: {
+    readonly mount: string
+    readonly commonName: string
+    readonly ttlHours: number
+  }
+  /** Who may ask: a machine, or a service account on Indigo. */
+  readonly appRole?: AppRole
+  readonly serviceAccount?: { readonly name: string; readonly namespace: string }
+}
+
+/** The intermediate CA. It was set up by hand and is not managed here. */
+export const sharedCaMount = "pki_int"
+
+const indigoNodes = {
+  "control-01": "10.10.80.100",
+  "control-02": "10.10.80.101",
+  "control-03": "10.10.80.102",
+  "worker-01": "10.10.80.103",
+  "worker-02": "10.10.80.104",
+  "worker-03": "10.10.80.105",
+  "worker-04": "10.10.80.106",
+  "worker-05": "10.10.80.107",
+  "worker-06": "10.10.80.108",
+}
+
+/** Every kind of certificate that Vault issues, by its name in Alchemy. */
+export const issuers: Readonly<Record<string, Issuer>> = {
+  // Each node has an identity of its own, bound to its address.
+  ...Object.fromEntries(
+    Object.entries(indigoNodes).map(([node, address]) => [
+      `indigoHostTelemetry-srv-lx-k8s-indigo-${node}`,
+      {
+        role: `indigo-${node}-telemetry-client`,
+        purpose: "client",
+        domains: [`srv-lx-k8s-indigo-${node}.telemetry-client.home.arpa`],
+        appRole: { name: `indigo-${node}-telemetry-renewer`, addresses: [`${address}/32`] },
+      } satisfies Issuer,
+    ]),
+  ),
+  indigoTelemetryClient: {
+    role: "indigo-telemetry-client",
+    purpose: "client",
+    domains: ["indigo.telemetry-client.home.arpa"],
+    serviceAccount: { name: "telemetry-client-issuer", namespace: "observability" },
   },
   beaconTelemetry: {
-    backend: "pki_int",
-    roleName: "beacon-telemetry-listener",
-    policyName: "homelab-pki-beacon-telemetry-listener",
-    // Dedicated identity for the new telemetry listener, not Grafana or the
-    // existing Prometheus HTTP endpoint. No legacy collector cutover here.
-    allowedDomains: ["beacon-telemetry.service.home.arpa"],
-    allowWildcardCertificates: false,
-    generateLease: false,
-    ttlHours: 720,
-    maxTtlHours: 720,
-    appRole: {
-      ...renewableAppRoleDefaults,
-      roleName: "beacon-telemetry-listener-renewer",
-      secretIdBoundCidrs: ["10.10.30.102/32"],
-      tokenBoundCidrs: ["10.10.30.102/32"],
-    },
+    role: "beacon-telemetry-listener",
+    domains: ["beacon-telemetry.service.home.arpa"],
+    appRole: { name: "beacon-telemetry-listener-renewer", addresses: ["10.10.30.102/32"] },
   },
   indigoMetricsServer: {
-    backend: "pki_int",
-    roleName: "indigo-metrics-server",
-    policyName: "dsqr-labs-pki-indigo-metrics-server",
-    allowedDomains: [
-      "metrics-server.kube-system.svc",
-      "metrics-server.kube-system.svc.cluster.local",
-    ],
-    allowWildcardCertificates: false,
-    // ESO reissues independently of its short-lived Vault login token.
-    generateLease: false,
-    ttlHours: 720,
-    maxTtlHours: 720,
-    kubernetesAuthRole: {
-      backend: "kubernetes-indigo",
-      roleName: "indigo-metrics-server-issuer",
-      boundServiceAccountNames: ["metrics-server-issuer"],
-      boundServiceAccountNamespaces: ["kube-system"],
-      tokenTtlSeconds: 1_200,
-      tokenMaxTtlSeconds: 3_600,
-      tokenExplicitMaxTtlSeconds: 3_600,
-    },
+    role: "indigo-metrics-server",
+    domains: ["metrics-server.kube-system.svc", "metrics-server.kube-system.svc.cluster.local"],
+    serviceAccount: { name: "metrics-server-issuer", namespace: "kube-system" },
   },
   indigoMetallbControllerMetrics: {
-    backend: "pki_int",
-    roleName: "indigo-metallb-controller-metrics",
-    policyName: "dsqr-labs-pki-indigo-metallb-controller-metrics",
-    allowedDomains: ["metallb-controller-metrics.metallb-system.svc"],
-    allowWildcardCertificates: false,
-    generateLease: false,
-    ttlHours: 720,
-    maxTtlHours: 720,
-    kubernetesAuthRole: {
-      backend: "kubernetes-indigo",
-      roleName: "indigo-metallb-controller-metrics-issuer",
-      boundServiceAccountNames: ["metallb-controller-metrics-issuer"],
-      boundServiceAccountNamespaces: ["metallb-system"],
-      tokenTtlSeconds: 1_200,
-      tokenMaxTtlSeconds: 3_600,
-      tokenExplicitMaxTtlSeconds: 3_600,
-    },
+    role: "indigo-metallb-controller-metrics",
+    domains: ["metallb-controller-metrics.metallb-system.svc"],
+    serviceAccount: { name: "metallb-controller-metrics-issuer", namespace: "metallb-system" },
   },
   indigoMetallbSpeakerMetrics: {
-    backend: "pki_int",
-    roleName: "indigo-metallb-speaker-metrics",
-    policyName: "dsqr-labs-pki-indigo-metallb-speaker-metrics",
-    allowedDomains: ["metallb-speaker-metrics.metallb-system.svc"],
-    allowWildcardCertificates: false,
-    generateLease: false,
-    ttlHours: 720,
-    maxTtlHours: 720,
-    kubernetesAuthRole: {
-      backend: "kubernetes-indigo",
-      roleName: "indigo-metallb-speaker-metrics-issuer",
-      boundServiceAccountNames: ["metallb-speaker-metrics-issuer"],
-      boundServiceAccountNamespaces: ["metallb-system"],
-      tokenTtlSeconds: 1_200,
-      tokenMaxTtlSeconds: 3_600,
-      tokenExplicitMaxTtlSeconds: 3_600,
-    },
+    role: "indigo-metallb-speaker-metrics",
+    domains: ["metallb-speaker-metrics.metallb-system.svc"],
+    serviceAccount: { name: "metallb-speaker-metrics-issuer", namespace: "metallb-system" },
   },
   indigoHubbleServer: {
-    backend: "pki_indigo_hubble",
-    managedCa: {
+    role: "indigo-hubble-server",
+    domains: ["*.indigo.hubble-grpc.cilium.io"],
+    wildcard: true,
+    ownCa: {
+      mount: "pki_indigo_hubble",
       commonName: "DSQR Indigo Hubble CA",
       ttlHours: 3 * 365 * 24,
     },
-    roleName: "indigo-hubble-server",
-    policyName: "dsqr-labs-pki-indigo-hubble-server",
-    allowedDomains: ["*.indigo.hubble-grpc.cilium.io"],
-    allowWildcardCertificates: true,
-    generateLease: false,
-    ttlHours: 720,
-    maxTtlHours: 720,
-    kubernetesAuthRole: {
-      backend: "kubernetes-indigo",
-      roleName: "indigo-hubble-server-issuer",
-      boundServiceAccountNames: ["hubble-server-issuer"],
-      boundServiceAccountNamespaces: ["kube-system"],
-      tokenTtlSeconds: 1_200,
-      tokenMaxTtlSeconds: 3_600,
-      tokenExplicitMaxTtlSeconds: 3_600,
-    },
+    serviceAccount: { name: "hubble-server-issuer", namespace: "kube-system" },
   },
   vaultListener: {
-    backend: "pki_int",
-    roleName: "vault-listener",
-    policyName: "homelab-pki-vault-listener",
-    allowedDomains: ["vault.service.home.arpa"],
-    allowWildcardCertificates: false,
-    generateLease: false,
-    ttlHours: 720,
-    maxTtlHours: 720,
-    appRole: {
-      ...renewableAppRoleDefaults,
-      roleName: "vault-listener-renewer",
-      secretIdBoundCidrs: ["127.0.0.1/32", "::1/128", "10.10.30.110/32"],
-      tokenBoundCidrs: ["127.0.0.1/32", "::1/128", "10.10.30.110/32"],
-    },
+    role: "vault-listener",
+    domains: ["vault.service.home.arpa"],
+    appRole: { name: "vault-listener-renewer", addresses: vaultServer },
   },
   postgresKnoxListener: {
-    backend: "pki_int",
-    roleName: "postgres-knox-listener",
-    policyName: "homelab-pki-postgres-knox-listener",
-    allowedDomains: ["postgres.service.home.arpa"],
-    allowWildcardCertificates: false,
-    generateLease: false,
-    ttlHours: 720,
-    maxTtlHours: 720,
-    appRole: {
-      ...renewableAppRoleDefaults,
-      roleName: "postgres-knox-listener-renewer",
-      secretIdBoundCidrs: ["10.10.30.109/32"],
-      tokenBoundCidrs: ["10.10.30.109/32"],
-    },
+    role: "postgres-knox-listener",
+    domains: ["postgres.service.home.arpa"],
+    appRole: { name: "postgres-knox-listener-renewer", addresses: ["10.10.30.109/32"] },
   },
   proxmoxListener: {
-    backend: "pki_int",
-    roleName: "proxmox-dell-r730xd-listener",
-    policyName: "homelab-pki-proxmox-dell-r730xd-listener",
-    allowedDomains: ["proxmox.dell-r730xd.home.arpa"],
-    allowWildcardCertificates: false,
-    generateLease: false,
-    ttlHours: 720,
-    maxTtlHours: 720,
-    appRole: {
-      ...renewableAppRoleDefaults,
-      roleName: "proxmox-dell-r730xd-listener-renewer",
-      secretIdBoundCidrs: ["10.10.10.109/32"],
-      tokenBoundCidrs: ["10.10.10.109/32"],
-    },
+    role: "proxmox-dell-r730xd-listener",
+    domains: ["proxmox.dell-r730xd.home.arpa"],
+    appRole: { name: "proxmox-dell-r730xd-listener-renewer", addresses: ["10.10.10.109/32"] },
   },
   rustfsKhaosListener: {
-    backend: "pki_int",
-    roleName: "rustfs-khaos-listener",
-    policyName: "homelab-pki-rustfs-khaos-listener",
-    allowedDomains: ["rustfs.service.home.arpa"],
-    allowWildcardCertificates: false,
-    generateLease: false,
-    ttlHours: 720,
-    maxTtlHours: 720,
+    role: "rustfs-khaos-listener",
+    domains: ["rustfs.service.home.arpa"],
     appRole: {
-      ...renewableAppRoleDefaults,
-      roleName: "rustfs-khaos-listener-renewer",
+      name: "rustfs-khaos-listener-renewer",
       roleId: "e8b1c7b0-da79-456a-b59b-60c9c849386b",
-      secretIdBoundCidrs: ["10.10.30.107/32"],
-      tokenBoundCidrs: ["10.10.30.107/32"],
+      addresses: ["10.10.30.107/32"],
     },
   },
   gatewayCaddy: {
-    backend: "pki_int",
-    roleName: "gateway-caddy-home-arpa",
-    policyName: "homelab-pki-gateway-caddy-home-arpa",
-    allowedDomains: [
+    role: "gateway-caddy-home-arpa",
+    domains: [
       "argocd.indigo.home.arpa",
       "exo.home.arpa",
       "exo.service.home.arpa",
@@ -496,93 +185,22 @@ const pkiIssuers = {
       "temporal.home.arpa",
       "vault.home.arpa",
     ],
-    allowWildcardCertificates: false,
-    generateLease: false,
-    ttlHours: 720,
-    maxTtlHours: 720,
-    appRole: {
-      ...renewableAppRoleDefaults,
-      roleName: "gateway-caddy-pki-renewer",
-      secretIdBoundCidrs: ["10.10.60.100/32"],
-      tokenBoundCidrs: ["10.10.60.100/32"],
-    },
+    appRole: { name: "gateway-caddy-pki-renewer", addresses: ["10.10.60.100/32"] },
   },
   indigoArgocdServer: {
-    backend: "pki_int",
-    roleName: "indigo-argocd-server",
-    policyName: "dsqr-labs-pki-indigo-argocd-server",
-    allowedDomains: ["argocd-server.argocd.svc.cluster.local"],
-    allowWildcardCertificates: false,
-    // Certificate validity must outlive ESO's short-lived login token.
-    // Reissue through ESO; retain explicit PKI serial-number revocation.
-    generateLease: false,
-    ttlHours: 720,
-    maxTtlHours: 720,
-    kubernetesAuthRole: {
-      backend: "kubernetes-indigo",
-      roleName: "indigo-argocd-server-issuer",
-      boundServiceAccountNames: ["argocd-server-issuer"],
-      boundServiceAccountNamespaces: ["argocd"],
-      tokenTtlSeconds: 1_200,
-      tokenMaxTtlSeconds: 3_600,
-      tokenExplicitMaxTtlSeconds: 3_600,
-    },
+    role: "indigo-argocd-server",
+    domains: ["argocd-server.argocd.svc.cluster.local"],
+    serviceAccount: { name: "argocd-server-issuer", namespace: "argocd" },
   },
   indigoArgocdRepoServer: {
-    backend: "pki_int",
-    roleName: "indigo-argocd-repo-server",
-    policyName: "dsqr-labs-pki-indigo-argocd-repo-server",
-    // The later client cutover will use the fully qualified service address.
-    allowedDomains: [
-      "argocd-repo-server.argocd.svc.cluster.local",
-      "argocd-repo-server.argocd.svc",
-    ],
-    allowWildcardCertificates: false,
-    // Renew through ESO without tying certificate revocation to its login token.
-    generateLease: false,
-    ttlHours: 720,
-    maxTtlHours: 720,
-    kubernetesAuthRole: {
-      backend: "kubernetes-indigo",
-      roleName: "indigo-argocd-repo-server-issuer",
-      boundServiceAccountNames: ["argocd-repo-server-issuer"],
-      boundServiceAccountNamespaces: ["argocd"],
-      tokenTtlSeconds: 1_200,
-      tokenMaxTtlSeconds: 3_600,
-      tokenExplicitMaxTtlSeconds: 3_600,
-    },
+    role: "indigo-argocd-repo-server",
+    domains: ["argocd-repo-server.argocd.svc.cluster.local", "argocd-repo-server.argocd.svc"],
+    serviceAccount: { name: "argocd-repo-server-issuer", namespace: "argocd" },
   },
   indigoGatewayOrigin: {
-    backend: "pki_int",
-    roleName: "indigo-gateway-origin",
-    policyName: "dsqr-labs-pki-indigo-gateway-origin",
-    allowedDomains: ["argocd.indigo.home.arpa", "gateway.indigo.home.arpa"],
-    allowWildcardCertificates: false,
-    generateLease: true,
-    ttlHours: 720,
-    maxTtlHours: 720,
-    kubernetesAuthRole: {
-      backend: "kubernetes-indigo",
-      roleName: "indigo-gateway-origin-issuer",
-      boundServiceAccountNames: ["gateway-origin-issuer"],
-      boundServiceAccountNamespaces: ["gateway-system"],
-      tokenTtlSeconds: 1_200,
-      tokenMaxTtlSeconds: 3_600,
-      tokenExplicitMaxTtlSeconds: 3_600,
-    },
+    role: "indigo-gateway-origin",
+    domains: ["argocd.indigo.home.arpa", "gateway.indigo.home.arpa"],
+    lease: true,
+    serviceAccount: { name: "gateway-origin-issuer", namespace: "gateway-system" },
   },
-} satisfies VaultPkiIssuerInventory
-
-export const vault = {
-  resourceNames,
-  kv,
-  secretPaths,
-  policies: {
-    humanAdmin: humanAdminPolicy,
-    externalSecrets: externalSecretsPolicies,
-  },
-  externalSecretsKubernetesAuthBoundaries,
-  raftSnapshotAppRole,
-  pkiIssuers,
-  audit,
-} as const
+}
