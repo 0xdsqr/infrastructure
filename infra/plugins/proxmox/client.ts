@@ -57,7 +57,9 @@ const make = Effect.gen(function* () {
     if (!url.startsWith("https://")) {
       return yield* new ApiError({ message: "Proxmox: PROXMOX_BASE_URL must start with https://" })
     }
-    const { body } = yield* send(method, `${url.replace(/\/+$/, "")}/api2/json${path}`, {
+    // The URL may be given with or without the API path.
+    const host = url.replace(/\/*(api2\/json)?\/*$/, "")
+    const { body } = yield* send(method, `${host}/api2/json${path}`, {
       headers: { authorization: `PVEAPIToken=${user}!${tokenId}=${Redacted.value(tokenSecret)}` },
       ...(form === undefined ? {} : { form }),
     }).pipe(Effect.provideService(HttpClient.HttpClient, http))
