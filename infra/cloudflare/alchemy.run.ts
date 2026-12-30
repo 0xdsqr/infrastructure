@@ -1,17 +1,14 @@
-// MOVING OVER IN BATCHES. Pulumi (on master) still owns everything that has not
-// been adopted, so only deploy with the `adopt:*` scripts, never the whole
-// stack, and never `alchemy destroy`. Tunnels and zone settings carry no
-// ownership marker: a full deploy would adopt them silently, even without
-// --adopt.
+// Alchemy manages every resource here. Pulumi (on master) still lists them in its
+// state, so do not run its Cloudflare stack: whichever tool ran last would win.
+// That stack is retired once the R2 bucket and the Vault stack, which reads the
+// tunnel token from its outputs, have moved over.
 //
-// For an adopted resource, `alchemy plan` compares this file with itself, not
-// with the live values. "adopted" means "found it, will take it over"; it does
-// not mean the live settings match: run `npm run compare:cloudflare` for that.
-// "create" or "replace" means stop.
+// The plan compares this file with Alchemy's state, not with the live values.
+// Run `npm run compare:cloudflare` to check those.
 //
-// The R2 backup bucket is left out on purpose. Adopting it clears any CORS,
+// The R2 backup bucket is left out for now. Adopting it clears any CORS,
 // lifecycle or custom domain settings that are not declared, so its live
-// settings have to be recorded first.
+// settings have to be recorded first (`npm run inspect:r2`).
 import * as Cloudflare from "@alchemy.run/cloudflare"
 import * as Alchemy from "alchemy"
 import * as Output from "alchemy/Output"

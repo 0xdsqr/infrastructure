@@ -1,5 +1,5 @@
-// Read-only: compares config.ts with the live Cloudflare settings before Alchemy
-// takes them over. It only sends GET requests. Exits 1 if anything differs.
+// Read-only: compares config.ts with the live Cloudflare settings, which
+// `alchemy plan` does not do. It only sends GET requests. Exits 1 if anything differs.
 import { isDeepStrictEqual } from "node:util"
 
 import { NodeRuntime } from "@effect/platform-node"
@@ -200,7 +200,7 @@ const program = Effect.gen(function* () {
   yield* Console.log(`\n${findings.length} compared, ${different} different.`)
   if (different > 0) {
     return yield* new ComparisonFailed({
-      message: `${different} resource(s) differ from config.ts. Do not deploy yet.`,
+      message: `${different} resource(s) differ from config.ts.`,
     })
   }
 })
