@@ -173,13 +173,24 @@ export const issuers: Readonly<Record<string, Issuer>> = {
       addresses: ["10.10.30.107/32"],
     },
   },
+  hestiaListener: {
+    role: "hestia-listener",
+    domains: ["hestia.service.home.arpa"],
+    appRole: {
+      name: "hestia-listener-renewer",
+      roleId: "42949aa5-0aea-4d27-ae7b-140387493c46",
+      addresses: ["10.10.30.113/32"],
+    },
+  },
   gatewayCaddy: {
     role: "gateway-caddy-home-arpa",
     domains: [
       "argocd.indigo.home.arpa",
       "exo.home.arpa",
       "exo.service.home.arpa",
+      "frigate.home.arpa",
       "grafana.home.arpa",
+      "ha.home.arpa",
       "prometheus.home.arpa",
       "rustfs.home.arpa",
       "temporal.home.arpa",
