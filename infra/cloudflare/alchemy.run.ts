@@ -1,7 +1,8 @@
-// PLAN ONLY. Pulumi (on master) still owns every resource here, so do not run
-// `alchemy deploy` or `alchemy destroy` against this stack yet. Tunnels and
-// zone settings carry no ownership marker: a deploy would adopt them silently,
-// even without --adopt.
+// MOVING OVER IN BATCHES. Pulumi (on master) still owns everything that has not
+// been adopted, so only deploy with the `adopt:*` scripts, never the whole
+// stack, and never `alchemy destroy`. Tunnels and zone settings carry no
+// ownership marker: a full deploy would adopt them silently, even without
+// --adopt.
 //
 // For an adopted resource, `alchemy plan` compares this file with itself, not
 // with the live values. "adopted" means "found it, will take it over"; it does

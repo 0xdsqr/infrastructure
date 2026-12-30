@@ -4,13 +4,12 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "adopt:fidara": "alchemy deploy --config infra/cloudflare/alchemy.run.ts --stage prod --adopt --include 'fidaraIo-*'",
     "check": "npm run lint && npm run typecheck",
     "compare:cloudflare": "node infra/cloudflare/compare.ts",
     "lint": "oxlint --deny-warnings .",
     "plan:cloudflare": "alchemy plan --config infra/cloudflare/alchemy.run.ts --stage prod --adopt --detailed",
-    "rehearsal:deploy": "alchemy deploy --config infra/cloudflare/rehearsal.run.ts --stage rehearsal",
-    "rehearsal:destroy": "alchemy destroy --config infra/cloudflare/rehearsal.run.ts --stage rehearsal",
-    "state:bootstrap": "alchemy state bootstrap --config infra/cloudflare/rehearsal.run.ts",
+    "state:bootstrap": "alchemy state bootstrap --config infra/cloudflare/alchemy.run.ts",
     "typecheck": "tsc -p infra"
   },
   "dependencies": {
