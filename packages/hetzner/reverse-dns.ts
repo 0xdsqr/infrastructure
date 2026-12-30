@@ -6,7 +6,7 @@ import { getServer } from "@distilled.cloud/hetzner/servers"
 import { Resource } from "alchemy"
 import * as Effect from "effect/Effect"
 
-import { settingProvider } from "../setting.ts"
+import { settingProvider } from "#packages/core"
 
 export type ReverseDns = Resource<
   "Hetzner.ReverseDns",

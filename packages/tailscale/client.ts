@@ -8,7 +8,7 @@ import * as Layer from "effect/Layer"
 import * as Redacted from "effect/Redacted"
 import * as Schema from "effect/Schema"
 
-import { ApiError, decode, orMissing, send } from "../api.ts"
+import { ApiError, decode, orMissing, send } from "#packages/core"
 
 const baseUrl = "https://api.tailscale.com/api/v2"
 

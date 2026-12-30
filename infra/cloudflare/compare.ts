@@ -8,7 +8,7 @@ import { NodeRuntime } from "@effect/platform-node"
 import { Config, Effect, Layer, Schema } from "effect"
 import { FetchHttpClient, HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http"
 
-import { ComparisonFailed, difference, report } from "../compare.ts"
+import { ComparisonFailed, difference, report } from "#packages/core"
 import { mailServer } from "../hetzner/config.ts"
 import {
   backupBucket,

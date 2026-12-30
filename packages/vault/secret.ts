@@ -3,8 +3,8 @@ import * as Effect from "effect/Effect"
 import * as Redacted from "effect/Redacted"
 import * as Schema from "effect/Schema"
 
-import { ApiError } from "../api.ts"
-import { settingProvider, type Setting } from "../setting.ts"
+import { ApiError } from "#packages/core"
+import { settingProvider, type Setting } from "#packages/core"
 import { Vault } from "./client.ts"
 import type { Providers } from "./index.ts"
 

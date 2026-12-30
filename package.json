@@ -3,8 +3,12 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "imports": {
+    "#packages/*": "./packages/*/index.ts"
+  },
   "scripts": {
     "check": "npm run lint && npm run typecheck",
+    "compare": "failed=''; for stack in cloudflare hetzner tailscale proxmox vault; do echo \"== $stack\"; npm run --silent compare:$stack || failed=\"$failed $stack\"; done; [ -z \"$failed\" ] || { echo \"Failed:$failed\"; exit 1; }",
     "compare:cloudflare": "node infra/cloudflare/compare.ts",
     "compare:hetzner": "node infra/hetzner/compare.ts",
     "compare:proxmox": "NODE_USE_SYSTEM_CA=1 node infra/proxmox/compare.ts",
@@ -17,6 +21,7 @@
     "deploy:tailscale": "alchemy deploy --config infra/tailscale/alchemy.run.ts --stage prod",
     "deploy:vault": "NODE_USE_SYSTEM_CA=1 alchemy deploy --config infra/vault/alchemy.run.ts --stage prod",
     "lint": "oxlint --deny-warnings .",
+    "plan": "failed=''; for stack in cloudflare hetzner tailscale proxmox vault backups; do echo \"== $stack\"; npm run --silent plan:$stack || failed=\"$failed $stack\"; done; [ -z \"$failed\" ] || { echo \"Failed:$failed\"; exit 1; }",
     "plan:backups": "alchemy plan --config infra/cloudflare/backups.run.ts --stage prod --detailed",
     "plan:cloudflare": "alchemy plan --config infra/cloudflare/alchemy.run.ts --stage prod --detailed",
     "plan:hetzner": "alchemy plan --config infra/hetzner/alchemy.run.ts --stage prod --detailed",
@@ -24,7 +29,7 @@
     "plan:tailscale": "alchemy plan --config infra/tailscale/alchemy.run.ts --stage prod --detailed",
     "plan:vault": "NODE_USE_SYSTEM_CA=1 alchemy plan --config infra/vault/alchemy.run.ts --stage prod --detailed",
     "state:bootstrap": "alchemy state bootstrap --config infra/cloudflare/alchemy.run.ts",
-    "typecheck": "tsc -p infra"
+    "typecheck": "for project in infra packages/*; do tsc -p $project || exit 1; done"
   },
   "dependencies": {
     "@alchemy.run/cloudflare": "2.0.0-beta.88",

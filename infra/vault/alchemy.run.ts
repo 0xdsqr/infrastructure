@@ -10,7 +10,7 @@ import * as Alchemy from "alchemy"
 import { protect } from "alchemy/RemovalPolicy"
 import * as Effect from "effect/Effect"
 
-import * as Vault from "../plugins/vault/index.ts"
+import * as Vault from "#packages/vault"
 import { state } from "../state.ts"
 import { kv } from "./config.ts"
 import {

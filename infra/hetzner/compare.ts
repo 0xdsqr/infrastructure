@@ -7,7 +7,7 @@ import { NodeRuntime } from "@effect/platform-node"
 import { Effect, Layer } from "effect"
 import { FetchHttpClient } from "effect/http"
 
-import { ComparisonFailed, difference, report } from "../compare.ts"
+import { ComparisonFailed, difference, report } from "#packages/core"
 import { mailFirewall, mailHostname, mailServer, sshKeyName } from "./config.ts"
 
 // Alchemy adds `alchemy.*` labels of its own when it takes a resource over.

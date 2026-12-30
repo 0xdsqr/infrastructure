@@ -3,8 +3,8 @@ import { isDeepStrictEqual } from "node:util"
 import { Resource } from "alchemy"
 import * as Effect from "effect/Effect"
 
-import { ApiError } from "../api.ts"
-import { settingProvider } from "../setting.ts"
+import { ApiError } from "#packages/core"
+import { settingProvider } from "#packages/core"
 import { Tailscale } from "./client.ts"
 import type { Providers } from "./index.ts"
 

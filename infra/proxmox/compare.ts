@@ -3,13 +3,8 @@ import { NodeRuntime } from "@effect/platform-node"
 import { Console, Effect, Layer } from "effect"
 import { FetchHttpClient } from "effect/http"
 
-import { report } from "../compare.ts"
-import {
-  findChanges,
-  findExtraDevices,
-  findExtraOptions,
-  Proxmox,
-} from "../plugins/proxmox/index.ts"
+import { report } from "#packages/core"
+import { findChanges, findExtraDevices, findExtraOptions, Proxmox } from "#packages/proxmox"
 import { virtualMachines } from "./config.ts"
 
 // Declared, unique to each VM, or private.

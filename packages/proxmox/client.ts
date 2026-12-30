@@ -9,7 +9,7 @@ import * as Redacted from "effect/Redacted"
 import * as Schedule from "effect/Schedule"
 import * as Schema from "effect/Schema"
 
-import { ApiError, decode, send } from "../api.ts"
+import { ApiError, decode, send } from "#packages/core"
 
 const credentials = Config.all({
   url: Config.String("PROXMOX_BASE_URL"),

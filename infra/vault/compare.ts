@@ -3,15 +3,17 @@ import { NodeRuntime } from "@effect/platform-node"
 import { Console, Effect, Layer } from "effect"
 import { FetchHttpClient } from "effect/http"
 
-import { report } from "../compare.ts"
-import type { Setting } from "../plugins/setting.ts"
-import { auditDevice } from "../plugins/vault/audit-device.ts"
-import { configuration } from "../plugins/vault/configuration.ts"
-import { Vault } from "../plugins/vault/index.ts"
-import { mount } from "../plugins/vault/mount.ts"
-import { policy } from "../plugins/vault/policy.ts"
-import { role } from "../plugins/vault/role.ts"
-import { rootCertificate } from "../plugins/vault/root-certificate.ts"
+import { report, type Setting } from "#packages/core"
+import {
+  auditDevice,
+  configuration,
+  mount,
+  policy,
+  role,
+  rootCertificate,
+  Vault,
+} from "#packages/vault"
+
 import { kv } from "./config.ts"
 import * as declared from "./resources.ts"
 import { secretPaths } from "./secret-paths.ts"

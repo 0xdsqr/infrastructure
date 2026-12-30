@@ -1,7 +1,7 @@
 import { Resource } from "alchemy"
 import * as Effect from "effect/Effect"
 
-import { settingProvider } from "../setting.ts"
+import { settingProvider } from "#packages/core"
 import { Tailscale } from "./client.ts"
 import type { Providers } from "./index.ts"
 

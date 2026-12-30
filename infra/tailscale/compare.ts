@@ -4,25 +4,24 @@ import { NodeRuntime } from "@effect/platform-node"
 import { Effect, Layer } from "effect"
 import { FetchHttpClient } from "effect/http"
 
-import { difference, report } from "../compare.ts"
-import { Tailscale } from "../plugins/tailscale/index.ts"
-import { tailscale, tailscaleAdminUser } from "./config.ts"
+import { difference, report } from "#packages/core"
+import { Tailscale } from "#packages/tailscale"
+import { deviceTags, policy } from "./config.ts"
 
 const program = Effect.gen(function* () {
   const { getDevice, getPolicy, validatePolicy } = yield* Tailscale
-  const declared = tailscale.createPolicy({ adminUser: tailscaleAdminUser })
+  const declared: Readonly<Record<string, unknown>> = policy
 
   yield* validatePolicy(declared)
-  const { policy } = yield* getPolicy
-  const live = (policy ?? {}) as Readonly<Record<string, unknown>>
+  const live = ((yield* getPolicy).policy ?? {}) as Readonly<Record<string, unknown>>
   const sections = new Set([...Object.keys(declared), ...Object.keys(live)])
 
   const devices = yield* Effect.forEach(
-    Object.values(tailscale.deviceTagSpecs),
-    Effect.fn(function* ({ deviceId, resourceName, tags }) {
+    Object.entries(deviceTags),
+    Effect.fn(function* ([id, { deviceId, tags }]) {
       const device = yield* getDevice(deviceId)
       return {
-        resource: `${resourceName} (${device?.name ?? deviceId})`,
+        resource: `${id} (${device?.name ?? deviceId})`,
         differences:
           device === undefined
             ? ["no live device with this ID"]
@@ -36,7 +35,7 @@ const program = Effect.gen(function* () {
     {
       resource: "policy",
       differences: [...sections].flatMap((section) =>
-        difference(section, (declared as Record<string, unknown>)[section], live[section]),
+        difference(section, declared[section], live[section]),
       ),
     },
     ...devices,

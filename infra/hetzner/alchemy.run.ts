@@ -7,7 +7,7 @@ import { protect } from "alchemy/RemovalPolicy"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 
-import { ReverseDns, ReverseDnsProvider } from "../plugins/hetzner/reverse-dns.ts"
+import { ReverseDns, ReverseDnsProvider } from "#packages/hetzner"
 import { state } from "../state.ts"
 import { mailFirewall, mailHostname, mailServer, sshKeyName } from "./config.ts"
 

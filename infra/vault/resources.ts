@@ -1,8 +1,15 @@
 // Turns config.ts into the exact objects that Vault holds, by their names in Alchemy.
 import type { ResourceClass } from "alchemy/Resource"
 
-import type { AuditDevice, Configuration, Mount, Policy, Role } from "../plugins/vault/index.ts"
-import type { RootCertificate } from "../plugins/vault/index.ts"
+import type {
+  AuditDevice,
+  Configuration,
+  Mount,
+  Policy,
+  Role,
+  RootCertificate,
+} from "#packages/vault"
+
 import {
   audit,
   indigo,

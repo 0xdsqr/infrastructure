@@ -3,11 +3,11 @@ import * as FetchHttpClient from "effect/http/FetchHttpClient"
 import * as Layer from "effect/Layer"
 
 import { AuthKey, AuthKeyProvider } from "./auth-key.ts"
-import { Tailscale } from "./client.ts"
+import { Tailscale, type AuthKeySpec } from "./client.ts"
 import { DeviceTags, DeviceTagsProvider } from "./device-tags.ts"
 import { Policy, PolicyProvider } from "./policy.ts"
 
-export { AuthKey, DeviceTags, Policy, Tailscale }
+export { AuthKey, DeviceTags, Policy, Tailscale, type AuthKeySpec }
 
 export class Providers extends Provider.ProviderCollection<Providers>()("Tailscale") {}
 

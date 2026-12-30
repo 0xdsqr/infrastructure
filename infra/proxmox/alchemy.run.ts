@@ -5,7 +5,7 @@ import * as Alchemy from "alchemy"
 import { protect } from "alchemy/RemovalPolicy"
 import * as Effect from "effect/Effect"
 
-import * as Proxmox from "../plugins/proxmox/index.ts"
+import * as Proxmox from "#packages/proxmox"
 import { state } from "../state.ts"
 import { virtualMachines } from "./config.ts"
 

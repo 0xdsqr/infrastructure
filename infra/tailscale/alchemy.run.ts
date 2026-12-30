@@ -6,18 +6,13 @@ import * as Alchemy from "alchemy"
 import { protect } from "alchemy/RemovalPolicy"
 import * as Effect from "effect/Effect"
 
-import * as Tailscale from "../plugins/tailscale/index.ts"
+import * as Tailscale from "#packages/tailscale"
 import { state } from "../state.ts"
-import { authKeyDefaults, tailscale, tailscaleAdminUser } from "./config.ts"
+import { authKeys, deviceTags, policy } from "./config.ts"
 
 const settings = Effect.gen(function* () {
-  yield* Tailscale.Policy(tailscale.policyResourceName, {
-    policy: tailscale.createPolicy({ adminUser: tailscaleAdminUser }),
-  })
-
-  for (const { deviceId, resourceName, tags } of Object.values(tailscale.deviceTagSpecs)) {
-    yield* Tailscale.DeviceTags(resourceName, { deviceId, tags })
-  }
+  yield* Tailscale.Policy("tailnet-policy", { policy })
+  for (const [id, props] of Object.entries(deviceTags)) yield* Tailscale.DeviceTags(id, props)
 })
 
 const program = Effect.gen(function* () {
@@ -25,9 +20,7 @@ const program = Effect.gen(function* () {
   yield* settings.pipe(protect())
 
   // Not protected: keys expire, and are then replaced by the next deploy.
-  for (const { description, resourceName, tags } of Object.values(tailscale.keySpecs)) {
-    yield* Tailscale.AuthKey(resourceName, { ...authKeyDefaults, description, tags })
-  }
+  for (const [id, props] of Object.entries(authKeys)) yield* Tailscale.AuthKey(id, props)
 })
 
 export default Alchemy.Stack("tailscale", { providers: Tailscale.providers(), state }, program)

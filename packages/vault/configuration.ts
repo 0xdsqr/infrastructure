@@ -1,6 +1,6 @@
 import { Resource } from "alchemy"
 
-import { settingProvider, type Setting } from "../setting.ts"
+import { settingProvider, type Setting } from "#packages/core"
 import { Vault } from "./client.ts"
 import type { Providers } from "./index.ts"
 import { compareValues, type Values } from "./values.ts"

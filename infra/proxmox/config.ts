@@ -1,4 +1,4 @@
-import type { VirtualMachineProps } from "../plugins/proxmox/index.ts"
+import type { VirtualMachineProps } from "#packages/proxmox"
 
 // "pulumi" is left over from the tool that made these VMs. Only a label.
 const tags = (...specific: ReadonlyArray<string>) => [...specific, "nixos", "server", "pulumi"]
